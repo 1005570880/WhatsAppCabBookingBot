@@ -169,6 +169,14 @@ const main = async () => {
 
 const migrateDatabase = async (pool) => {
   try {
+    // Ensure the vehicle type column exists on both new and existing databases.
+    const [vehicleColumn] = await pool.query(
+      "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user_ride' AND COLUMN_NAME = 'vehicle_type'"
+    );
+    if (vehicleColumn.length === 0) {
+      await pool.query("ALTER TABLE user_ride ADD COLUMN vehicle_type VARCHAR(10) NOT NULL DEFAULT 'moto'");
+    }
+
     // Check if any tables exist
     const [rows] = await pool.query("SHOW TABLES;");
 
@@ -401,7 +409,7 @@ const SendAllConfirmedBookingsToOwner = async (
         .isUserExists(ride_data[confirmed_ride].user_whatsapp_no)
         .then(async (user_data) => {
           // await client.sendMessage(number_format, user_data[0].user_fullname);
-          let confirmed_msg = `Name: ${user_data[0].user_fullname} \nNumber: ${user_data[0].user_whatsapp_no} \nPick Up Address: ${ride_data[confirmed_ride].pickup_location} \nDrop Address: ${ride_data[confirmed_ride].drop_location} \n${dn} ${date_time} \n${local_or_outstation} : ${oneway_or_return} \n*Ride Confirmed!*  `;
+          let confirmed_msg = `Vehicle: ${ride_data[confirmed_ride].vehicle_type || "moto"}\nName: ${user_data[0].user_fullname} \nNumber: ${user_data[0].user_whatsapp_no} \nPick Up Address: ${ride_data[confirmed_ride].pickup_location} \nDrop Address: ${ride_data[confirmed_ride].drop_location} \n${dn} ${date_time} \n${local_or_outstation} : ${oneway_or_return} \n*Ride Confirmed!*  `;
           await client.sendMessage(number_format, confirmed_msg);
         });
     }
@@ -462,7 +470,7 @@ const SendRideConfirmedMessageToOwner = async (client_whatsapp_no) => {
           ride_data[0].drop_location
         );
 
-        let confirmed_msg = `Name: ${user_data.user_fullname} \nNumber: ${user_data.user_whatsapp_no} \nPick Up Address: ${pickup_location_decoded} \nDrop Address: ${drop_location_decoded} \n${dn} ${date_time} \n${local_or_outstation} : ${oneway_or_return} \n*Ride Confirmed!*  `;
+        let confirmed_msg = `Vehicle: ${ride_data[0].vehicle_type || "moto"}\nName: ${user_data.user_fullname} \nNumber: ${user_data.user_whatsapp_no} \nPick Up Address: ${pickup_location_decoded} \nDrop Address: ${drop_location_decoded} \n${dn} ${date_time} \n${local_or_outstation} : ${oneway_or_return} \n*Ride Confirmed!*  `;
         await client.sendMessage(number_format, confirmed_msg);
       }
     });
@@ -522,7 +530,7 @@ const SendRideCancledMessageToOwner = async (client_whatsapp_no) => {
           ride_data[0].drop_location
         );
 
-        let cancelled_msg = `Name: ${user_data.user_fullname} \nNumber: ${user_data.user_whatsapp_no} \nPick Up Address: ${pickup_location_decoded} \nDrop Address: ${drop_location_decoded} \n${dn} ${date_time} \n${local_or_outstation} : ${oneway_or_return} \n*Ride Cancelled!*  `;
+        let cancelled_msg = `Vehicle: ${ride_data[0].vehicle_type || "moto"}\nName: ${user_data.user_fullname} \nNumber: ${user_data.user_whatsapp_no} \nPick Up Address: ${pickup_location_decoded} \nDrop Address: ${drop_location_decoded} \n${dn} ${date_time} \n${local_or_outstation} : ${oneway_or_return} \n*Ride Cancelled!*  `;
         await client.sendMessage(number_format, cancelled_msg);
       }
     });
@@ -724,7 +732,7 @@ client.on("message", async (msg) => {
                 " " +
                 ride_data[0].ride_time;
 
-              let booked_ride__data_msg = `${
+              let booked_ride__data_msg = `Vehicle: ${ride_data[0].vehicle_type || "moto"}\n${
                 user_data.user_fullname
               } \nPick Up Address: ${await ed.decode_ed(
                 ride_data[0].pickup_location
@@ -772,24 +780,34 @@ client.on("message", async (msg) => {
             }
           }
 
-          // save user travel option local/outstation
+          // Primero se elige el medio de transporte: moto (principal) o carro.
           else if (user_data.user_state == 1) {
-            if (msg.body == 1 || msg.body == 2) {
-              if (msg.body == 1) {
+            if (msg.body == "1" || msg.body == "2") {
+              await user_ride_db.register_ride(user_whatsapp_no);
+              await user_ride_db.set_ride_vehicle_type(
+                user_whatsapp_no,
+                msg.body == "1" ? "moto" : "carro"
+              );
+              await user_db.updateUserState(user_whatsapp_no, 15);
+              await client.sendMessage(msg.from, user_state.user_state_15());
+            } else {
+              await client.sendMessage(msg.from, "Responde 1 para moto o 2 para carro.");
+            }
+          }
+
+          // Luego se define si el trayecto es local o fuera de Sincelejo.
+          else if (user_data.user_state == 15) {
+            if (msg.body == "1" || msg.body == "2") {
+              await user_ride_db.set_ride_local_or_outstation(user_whatsapp_no, msg.body);
+              if (msg.body == "1") {
                 await user_db.updateUserState(user_whatsapp_no, 2);
-                client.sendMessage(msg.from, user_state.user_state_2());
+                await client.sendMessage(msg.from, user_state.user_state_2());
               } else {
                 await user_db.updateUserState(user_whatsapp_no, 3);
-                client.sendMessage(msg.from, user_state.user_state_3());
+                await client.sendMessage(msg.from, user_state.user_state_3());
               }
-
-              user_ride_db.register_ride(user_whatsapp_no);
-              user_ride_db.set_ride_local_or_outstation(
-                user_whatsapp_no,
-                msg.body
-              );
             } else {
-              client.sendMessage(msg.from, "Please Choose Valid Option");
+              await client.sendMessage(msg.from, "Responde 1 para viaje dentro de Sincelejo o 2 para fuera de Sincelejo.");
             }
           }
 
