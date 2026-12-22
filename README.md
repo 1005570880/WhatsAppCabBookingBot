@@ -128,6 +128,33 @@ Conecta Sincelejo se diseña para que el propietario no tenga que intervenir en 
 
 La automatización no debe equivaler a aceptar información no verificada: las comprobaciones de identidad, documentos, antecedentes o habilitaciones que requieran fuentes externas necesitarán proveedores de verificación e integraciones legítimas. Los casos que no superen las reglas automáticas deben quedar bloqueados o suspendidos y recibir instrucciones automáticas; las incidencias excepcionales podrán escalarse a un canal de soporte sin exigir intervención operativa del propietario.
 
+## Conversación básica por WhatsApp
+
+El MVP incluye una conversación de texto sencilla:
+
+**Cliente**
+1. Escribe `HOLA` o `MENU`.
+2. Selecciona una categoría.
+3. Describe el servicio.
+4. Comparte la ubicación GPS desde WhatsApp.
+5. El sistema registra la solicitud y, si encuentra un prestador activo y disponible cercano, le envía una oferta.
+
+**Prestador**
+1. Escribe `PRESTADOR` para iniciar el registro.
+2. Indica nombre, categoría, descripción y ubicación GPS.
+3. Acepta las condiciones.
+4. El registro queda en estado `pending` hasta completar la verificación.
+
+**Comandos básicos del prestador**
+- `ESTADO`: consulta estado del registro y disponibilidad.
+- `DISPONIBLE`: activa recepción de solicitudes, solo si la cuenta está activa.
+- `FUERA DE SERVICIO`: deja de recibir nuevas ofertas.
+- `UBICACION`: solicita actualizar la ubicación GPS.
+- `ACEPTAR <número>` / `RECHAZAR <número>`: responde a una oferta recibida.
+- `CANCELAR`: cancela la conversación en curso.
+
+El estado de conversación de este MVP vive en memoria: un reinicio del proceso puede reiniciar conversaciones incompletas. La asignación automática solo funciona con ubicación GPS y prestadores activos con ubicación reciente. No se habilita la activación automática de prestadores hasta integrar una verificación de identidad y las validaciones aplicables. Por tanto, el flujo conversacional está implementado, pero el ciclo completo de prestación aún no está listo para producción.
+
 ## Seguridad y datos
 
 - Utilizar datos ficticios durante el desarrollo.
