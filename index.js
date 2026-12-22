@@ -301,16 +301,21 @@ client.on(
   async () => {
     console.log("Client is ready!");
 
+    const configuredAdmins = String(process.env.ADMIN_WHATSAPP_NUMBERS || "")
+      .split(",")
+      .map((number) => "+" + number.replace(/\D/g, ""))
+      .filter((number) => number.length > 5);
+    for (const adminNumber of configuredAdmins) {
+      if (!owners.includes(adminNumber)) owners.push(adminNumber);
+    }
+
     owner_db.fetch_owners().then(async (data) => {
       for (const owner of data) {
-        owners.push(owner.owner_whatsapp_no);
-      }
-      const configuredAdmins = String(process.env.ADMIN_WHATSAPP_NUMBERS || "")
-        .split(",")
-        .map((number) => "+" + number.replace(/\D/g, ""))
-        .filter((number) => number.length > 5);
-      for (const adminNumber of configuredAdmins) {
-        if (!owners.includes(adminNumber)) owners.push(adminNumber);
+        // Ignore the placeholder number included in the upstream SQL dump.
+        if (owner.owner_whatsapp_no === "+910000000000") continue;
+        if (!owners.includes(owner.owner_whatsapp_no)) {
+          owners.push(owner.owner_whatsapp_no);
+        }
       }
     });
 
