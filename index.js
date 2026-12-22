@@ -302,8 +302,15 @@ client.on(
     console.log("Client is ready!");
 
     owner_db.fetch_owners().then(async (data) => {
-      for (owner in data) {
-        owners.push(data[owner].owner_whatsapp_no);
+      for (const owner of data) {
+        owners.push(owner.owner_whatsapp_no);
+      }
+      const configuredAdmins = String(process.env.ADMIN_WHATSAPP_NUMBERS || "")
+        .split(",")
+        .map((number) => "+" + number.replace(/\D/g, ""))
+        .filter((number) => number.length > 5);
+      for (const adminNumber of configuredAdmins) {
+        if (!owners.includes(adminNumber)) owners.push(adminNumber);
       }
     });
 
