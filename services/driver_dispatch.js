@@ -124,53 +124,93 @@ const getRide = async (rideId) => {
 };
 
 const dispatchNext = async (rideId, client) => {
-  const ride = await getRide(rideId);
-  if (!ride || ride.ride_status !== 2 || ride.assigned_driver_id) return false;
+  const conn = await db.getConnection();
+  let customerPhone = null;
+  let driverPhone = null;
+  let offerText = null;
+  let noDriver = false;
+  try {
+    await conn.beginTransaction();
+    const [rides] = await conn.execute("SELECT * FROM user_ride WHERE r_id = ? FOR UPDATE", [rideId]);
+    const ride = rides[0];
+    if (!ride || ride.ride_status !== 2 || ride.assigned_driver_id) {
+      await conn.rollback();
+      return false;
+    }
 
-  const [drivers] = await db.execute(
-    `SELECT d.* FROM drivers d
-     WHERE d.approval_status = 'approved' AND d.is_available = 1
-       AND d.vehicle_type = ?
-       AND NOT EXISTS (
-         SELECT 1 FROM ride_offers o
-         WHERE o.ride_id = ? AND o.driver_id = d.driver_id
-       )
-     ORDER BY d.last_assigned_at IS NOT NULL, d.last_assigned_at ASC, d.driver_id ASC
-     LIMIT 1`,
-    [ride.vehicle_type || "moto", rideId]
-  );
+    const [existing] = await conn.execute(
+      "SELECT offer_id FROM ride_offers WHERE ride_id = ? AND offer_status = 'pending' LIMIT 1",
+      [rideId]
+    );
+    if (existing.length) {
+      await conn.rollback();
+      return false;
+    }
 
-  if (!drivers.length) {
-    await db.execute("UPDATE user_ride SET dispatch_status = 'unmatched' WHERE r_id = ? AND assigned_driver_id IS NULL", [rideId]);
-    await client.sendMessage(jidFor(ride.user_whatsapp_no), "Tu solicitud quedó registrada, pero por el momento no encontramos un conductor disponible para esa modalidad. Te avisaremos si se libera uno.");
-    return false;
+    const [drivers] = await conn.execute(
+      `SELECT d.* FROM drivers d
+       WHERE d.approval_status = 'approved' AND d.is_available = 1
+         AND d.vehicle_type = ?
+         AND NOT EXISTS (
+           SELECT 1 FROM ride_offers o
+           WHERE o.ride_id = ? AND o.driver_id = d.driver_id
+         )
+       ORDER BY d.last_assigned_at IS NOT NULL, d.last_assigned_at ASC, d.driver_id ASC
+       LIMIT 1 FOR UPDATE`,
+      [ride.vehicle_type || "moto", rideId]
+    );
+
+    if (!drivers.length) {
+      await conn.execute("UPDATE user_ride SET dispatch_status = 'unmatched' WHERE r_id = ? AND assigned_driver_id IS NULL", [rideId]);
+      customerPhone = ride.user_whatsapp_no;
+      noDriver = true;
+      await conn.commit();
+    } else {
+      const driver = drivers[0];
+      const [result] = await conn.execute(
+        "INSERT INTO ride_offers (ride_id, driver_id) VALUES (?, ?)",
+        [rideId, driver.driver_id]
+      );
+      await conn.execute("UPDATE user_ride SET dispatch_status = 'offered' WHERE r_id = ?", [rideId]);
+      await conn.execute("UPDATE drivers SET is_available = 0 WHERE driver_id = ?", [driver.driver_id]);
+      customerPhone = ride.user_whatsapp_no;
+      driverPhone = driver.whatsapp_no;
+      const pickup = await ed.decode_ed(ride.pickup_location || "");
+      const destination = await ed.decode_ed(ride.drop_location || "");
+      const rideDate = ride.ride_date instanceof Date
+        ? ride.ride_date.toISOString().slice(0, 10)
+        : String(ride.ride_date || "").slice(0, 10);
+      offerText = [
+        "*Nueva solicitud de servicio — Conecta Sincelejo*",
+        `Oferta #${result.insertId}`,
+        `Modalidad: ${ride.vehicle_type}`,
+        `Recogida: ${pickup}`,
+        `Destino: ${destination}`,
+        `Contacto pasajero: ${ride.user_whatsapp_no}`,
+        `Fecha: ${rideDate || "Por confirmar"}`,
+        `Hora: ${ride.ride_time || "Por confirmar"}`,
+        "",
+        `Responde *ACEPTAR ${result.insertId}* o *RECHAZAR ${result.insertId}*.`,
+        "La oferta se asigna al primer conductor que la acepte."
+      ].join("\\n");
+      await conn.commit();
+    }
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
   }
 
-  const driver = drivers[0];
-  const pickup = await ed.decode_ed(ride.pickup_location || "");
-  const destination = await ed.decode_ed(ride.drop_location || "");
-  const [result] = await db.execute(
-    "INSERT INTO ride_offers (ride_id, driver_id) VALUES (?, ?)",
-    [rideId, driver.driver_id]
-  );
-  await db.execute("UPDATE user_ride SET dispatch_status = 'offered' WHERE r_id = ?", [rideId]);
-  await db.execute("UPDATE drivers SET is_available = 0 WHERE driver_id = ?", [driver.driver_id]);
-
-  const offerText = [
-    "*Nueva solicitud de servicio — Conecta Sincelejo*",
-    `Oferta #${result.insertId}`,
-    `Modalidad: ${ride.vehicle_type}`,
-    `Recogida: ${pickup}`,
-    `Destino: ${destination}`,
-    `Contacto pasajero: ${ride.user_whatsapp_no}`,
-    `Fecha: ${ride.ride_date ? new Date(ride.ride_date).toLocaleDateString("es-CO") : "Por confirmar"}`,
-    `Hora: ${ride.ride_time || "Por confirmar"}`,
-    "",
-    `Responde *ACEPTAR ${result.insertId}* o *RECHAZAR ${result.insertId}*.`,
-    "La oferta se asigna al primer conductor que la acepte."
-  ].join("\n");
-  await client.sendMessage(jidFor(driver.whatsapp_no), offerText);
-  return true;
+  if (noDriver) {
+    await client.sendMessage(jidFor(customerPhone), "Tu solicitud quedó registrada, pero por el momento no encontramos un conductor disponible para esa modalidad. Te avisaremos si se libera uno.");
+    return false;
+  }
+  if (driverPhone && offerText) {
+    await client.sendMessage(jidFor(driverPhone), offerText);
+    return true;
+  }
+  return false;
 };
 
 const dispatchLatestRide = async (customerPhone, client) => {
