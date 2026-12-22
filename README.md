@@ -56,6 +56,20 @@ La integración actual utiliza WhatsApp Web y no la API oficial de WhatsApp Busi
 4. Añadir monitoreo, trazabilidad, recuperación ante fallos y pruebas de carga.
 5. Realizar revisión jurídica y de protección de datos antes de un piloto.
 
+## Despliegue de prueba y vinculación de WhatsApp
+
+El contenedor está preparado para un servicio persistente (por ejemplo, Railway) porque WhatsApp Web requiere mantener un proceso Node.js y una sesión de navegador. No se debe desplegar este proceso como una función serverless convencional.
+
+- El panel web de vinculación se publica en el puerto `PORT` de la plataforma y exige autenticación HTTP Basic mediante `QR_DASHBOARD_USER` y `QR_DASHBOARD_PASSWORD`.
+- El QR solo se conserva en memoria y se entrega al navegador autenticado; no se guarda en archivos ni se escribe su contenido en los logs.
+- Configura un volumen persistente montado en `/app/.wwebjs_auth` para conservar la sesión de WhatsApp después de reinicios.
+- Configura una base de datos MySQL persistente y las variables `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `MYSQL_DATABASE` y `TIME_ZONE=-05:00`.
+- Configura `ADMIN_WHATSAPP_NUMBERS` con el número administrador en formato internacional sin signos (por ejemplo, `57XXXXXXXXXX`).
+- Define credenciales largas y únicas para el panel. No uses el mismo número de WhatsApp como contraseña.
+- Abre la URL del servicio desde el portátil, inicia sesión en el panel y escanea el QR desde WhatsApp > Dispositivos vinculados > Vincular dispositivo.
+
+El repositorio no contiene credenciales ni una sesión autenticada. El QR solo aparecerá después de desplegar e iniciar correctamente el servicio, conectar MySQL y configurar las variables privadas. La vinculación final requiere que el titular escanee el QR desde su teléfono.
+
 ## Ejecución local
 
 Requisitos: Node.js compatible con `package.json`, MySQL y una cuenta de WhatsApp destinada a pruebas.
