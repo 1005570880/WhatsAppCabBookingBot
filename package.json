@@ -1,7 +1,7 @@
 {
   "name": "conecta-sincelejo",
   "version": "1.0.0",
-  "description": "Plataforma en desarrollo para gestionar solicitudes de servicios locales por WhatsApp.",
+  "description": "Plataforma de reservas y coordinación de transporte de pasajeros por WhatsApp en Sincelejo.",
   "main": "index.js",
   "engines": {
     "node": ">=20.6.0"
@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node --watch --env-file=.env index.js",
     "test": "npm run check",
-    "check": "node --check index.js && node --check services/local_services.js && node --check services/dispatch.js && node --check services/whatsapp_flow.js"
+    "check": "node --check index.js && node --check ORM/user/user_orm.js && node --check ORM/user/user_ride_orm.js"
   },
   "keywords": [],
   "author": "",
