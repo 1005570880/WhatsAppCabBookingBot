@@ -152,46 +152,36 @@ async function handleMessage(msg, client) {
     }
     session.description = body;
     session.step = "location";
-    await send(client, number, "Comparte tu ubicación actual usando el clip 📎 → Ubicación → Enviar ubicación. También puedes escribir una dirección de referencia.");
+    await send(client, number, "Comparte tu ubicación GPS actual usando el clip 📎 → Ubicación → Enviar ubicación. Para asignar automáticamente necesitamos coordenadas GPS.");
     return true;
   }
 
   if (session.step === "location") {
-    let latitude = null, longitude = null, addressText = null;
-    if (msg.location && Number.isFinite(Number(msg.location.latitude)) && Number.isFinite(Number(msg.location.longitude))) {
-      latitude = Number(msg.location.latitude);
-      longitude = Number(msg.location.longitude);
-    } else {
-      addressText = body.slice(0,500);
-    }
-    if (latitude === null && (!addressText || addressText.length < 4)) {
-      await send(client, number, "Comparte una ubicación válida o escribe una dirección de referencia.");
+    if (!msg.location || !Number.isFinite(Number(msg.location.latitude)) || !Number.isFinite(Number(msg.location.longitude))) {
+      await send(client, number, "Para asignar automáticamente, necesitamos una ubicación GPS válida. Usa clip 📎 → Ubicación → Enviar ubicación.");
       return true;
     }
+    const latitude = Number(msg.location.latitude);
+    const longitude = Number(msg.location.longitude);
     try {
       const requestId = await localServices.createRequest({
         customerWhatsapp:number,
         categoryId:session.categoryId,
         description:session.description,
-        addressText,
         latitude,
         longitude
       });
       sessions.delete(number);
       await send(client, number, "Solicitud #" + requestId + " registrada. Estamos buscando un prestador disponible.");
-      if (latitude !== null) {
-        const offer = await dispatch.dispatchNextProvider({requestId});
-        if (offer.offered) {
-          await send(client, offer.provider.whatsappNumber,
-            "📩 Nueva solicitud #" + requestId + "\nServicio: " + session.categoryName +
-            "\nDetalle: " + session.description + "\nDistancia aproximada: " +
-            offer.provider.distanceKm.toFixed(1) + " km\nResponde *ACEPTAR " + offer.offerId +
-            "* o *RECHAZAR " + offer.offerId + "*. Tienes 3 minutos.");
-        } else {
-          await send(client, number, "No hay prestadores disponibles en este momento. Conservamos el registro para gestión posterior.");
-        }
+      const offer = await dispatch.dispatchNextProvider({requestId});
+      if (offer.offered) {
+        await send(client, offer.provider.whatsappNumber,
+          "📩 Nueva solicitud #" + requestId + "\\nServicio: " + session.categoryName +
+          "\\nDetalle: " + session.description + "\\nDistancia aproximada: " +
+          offer.provider.distanceKm.toFixed(1) + " km\\nResponde *ACEPTAR " + offer.offerId +
+          "* o *RECHAZAR " + offer.offerId + "*. Tienes 3 minutos.");
       } else {
-        await send(client, number, "Registramos la dirección. Un operador deberá revisar la solicitud y asignar un prestador.");
+        await send(client, number, "No encontramos prestadores activos y disponibles cerca. Tu solicitud quedó registrada; el sistema volverá a intentar cuando haya disponibilidad.");
       }
     } catch (error) {
       console.error("Conecta Sincelejo request error:", error);
