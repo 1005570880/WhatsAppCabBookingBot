@@ -608,6 +608,7 @@ client.on("message", async (msg) => {
             if (ride_data[0].ride_status == 2) {
               await user_ride_db.set_ride_completed(`+${customer_number}`);
               await driver_dispatch.releaseDriverAfterCompletion(`+${customer_number}`, client);
+              await user_db.updateUserState(`+${customer_number}`, 1);
               let customer_number_format = `${r_funcs.extract_integer(
                 customer_number
               )}@c.us`;
