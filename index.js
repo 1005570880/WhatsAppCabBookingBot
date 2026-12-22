@@ -460,7 +460,7 @@ const SendRideConfirmedMessageToOwner = async (client_whatsapp_no) => {
     `Recogida: ${pickup}`,
     `Destino: ${destination}`,
     "El sistema inició la asignación automática."
-  ].join("\\n");
+  ].join("\n");
 
   for (const ownerNumber of owners) {
     await client.sendMessage(
