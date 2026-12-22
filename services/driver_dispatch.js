@@ -235,7 +235,7 @@ const respondToOffer = async (phone, offerId, accept, client) => {
        WHERE o.offer_id = ? AND d.whatsapp_no = ? FOR UPDATE`,
       [offerId, phone]
     );
-    if (!offers.length || offers[0].offer_status !== "pending") {
+    if (!offers.length || offers[0].offer_status !== "pending" || offers[0].approval_status !== "approved") {
       await conn.rollback();
       await client.sendMessage(jidFor(phone), "La oferta no existe o ya fue respondida.");
       return true;
@@ -324,6 +324,84 @@ const releaseDriverAfterCompletion = async (customerPhone, client) => {
   if (waiting.length) await dispatchNext(waiting[0].r_id, client);
 };
 
+const completeAssignedRide = async (phone, rideId, client) => {
+  const conn = await db.getConnection();
+  let customerPhone = null;
+  let vehicleType = null;
+  try {
+    await conn.beginTransaction();
+    const [drivers] = await conn.execute(
+      "SELECT driver_id, full_name FROM drivers WHERE whatsapp_no = ? AND approval_status = 'approved' FOR UPDATE",
+      [phone]
+    );
+    if (!drivers.length) {
+      await conn.rollback();
+      await client.sendMessage(jidFor(phone), "No tienes un registro de conductor aprobado.");
+      return true;
+    }
+    const [rides] = await conn.execute(
+      "SELECT * FROM user_ride WHERE r_id = ? AND assigned_driver_id = ? FOR UPDATE",
+      [rideId, drivers[0].driver_id]
+    );
+    if (!rides.length || rides[0].ride_status !== 2) {
+      await conn.rollback();
+      await client.sendMessage(jidFor(phone), "Ese servicio no está asignado a tu cuenta o ya fue cerrado.");
+      return true;
+    }
+    customerPhone = rides[0].user_whatsapp_no;
+    vehicleType = rides[0].vehicle_type;
+    await conn.execute(
+      "UPDATE user_ride SET ride_status = 4, dispatch_status = 'completed' WHERE r_id = ?",
+      [rideId]
+    );
+    await conn.execute(
+      "UPDATE drivers SET is_available = 1 WHERE driver_id = ?",
+      [drivers[0].driver_id]
+    );
+    await conn.commit();
+    await client.sendMessage(jidFor(phone), `Servicio #${rideId} marcado como finalizado. Tu disponibilidad quedó activada.`);
+    await client.sendMessage(jidFor(customerPhone), "El conductor reportó que el servicio finalizó. Gracias por usar Conecta Sincelejo.");
+    const [waiting] = await db.execute(
+      "SELECT r_id FROM user_ride WHERE ride_status = 2 AND dispatch_status = 'unmatched' AND vehicle_type = ? AND assigned_driver_id IS NULL ORDER BY registered_datetime ASC LIMIT 1",
+      [vehicleType]
+    );
+    if (waiting.length) await dispatchNext(waiting[0].r_id, client);
+    return true;
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+};
+
+const cancelLatestRide = async (customerPhone, client) => {
+  const [rides] = await db.execute(
+    "SELECT * FROM user_ride WHERE user_whatsapp_no = ? AND ride_status = 3 ORDER BY r_id DESC LIMIT 1",
+    [normalizePhone(customerPhone)]
+  );
+  if (!rides.length) return false;
+  const ride = rides[0];
+  await db.execute(
+    "UPDATE ride_offers SET offer_status = 'superseded', responded_at = NOW() WHERE ride_id = ? AND offer_status = 'pending'",
+    [ride.r_id]
+  );
+  await db.execute("UPDATE user_ride SET dispatch_status = 'cancelled' WHERE r_id = ?", [ride.r_id]);
+  if (ride.assigned_driver_id) {
+    const [drivers] = await db.execute("SELECT whatsapp_no, vehicle_type FROM drivers WHERE driver_id = ?", [ride.assigned_driver_id]);
+    await db.execute("UPDATE drivers SET is_available = 1 WHERE driver_id = ? AND approval_status = 'approved'", [ride.assigned_driver_id]);
+    if (drivers.length) {
+      await client.sendMessage(jidFor(drivers[0].whatsapp_no), `El pasajero canceló el servicio #${ride.r_id}. Tu disponibilidad quedó activada.`);
+      const [waiting] = await db.execute(
+        "SELECT r_id FROM user_ride WHERE ride_status = 2 AND dispatch_status = 'unmatched' AND vehicle_type = ? AND assigned_driver_id IS NULL ORDER BY registered_datetime ASC LIMIT 1",
+        [drivers[0].vehicle_type]
+      );
+      if (waiting.length) await dispatchNext(waiting[0].r_id, client);
+    }
+  }
+  return true;
+};
+
 const handleIncomingMessage = async ({ phone: rawPhone, body, isOwner, client }) => {
   if (!db) return false;
   const phone = normalizePhone(rawPhone);
@@ -385,6 +463,11 @@ const handleIncomingMessage = async ({ phone: rawPhone, body, isOwner, client })
     return true;
   }
 
+  const finishMatch = lower.match(/^finalizado\s+(\d+)$/);
+  if (finishMatch) {
+    return completeAssignedRide(phone, Number(finishMatch[1]), client);
+  }
+
   const offerMatch = lower.match(/^(aceptar|rechazar)\s+(\d+)$/);
   if (offerMatch) {
     if (driver.approval_status !== "approved") {
@@ -402,4 +485,4 @@ const handleIncomingMessage = async ({ phone: rawPhone, body, isOwner, client })
   return false;
 };
 
-module.exports = { initialize, handleIncomingMessage, dispatchLatestRide, processExpiredOffers, releaseDriverAfterCompletion };
+module.exports = { initialize, handleIncomingMessage, dispatchLatestRide, processExpiredOffers, releaseDriverAfterCompletion, cancelLatestRide };
