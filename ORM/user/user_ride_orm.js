@@ -30,6 +30,14 @@ const register_ride = async (user_whatsapp_no) => {
   );
 };
 
+const set_ride_vehicle_type = async (user_whatsapp_no, vehicle_type) => {
+  if (!["moto", "carro"].includes(vehicle_type)) throw new Error("Tipo de vehículo no válido");
+  await connection.execute(
+    'UPDATE user_ride SET vehicle_type = ? WHERE user_whatsapp_no = ? AND ride_status = 1 ORDER BY r_id DESC LIMIT 1',
+    [vehicle_type, user_whatsapp_no]
+  );
+};
+
 const set_ride_local_or_outstation = async (
   user_whatsapp_no,
   local_or_outstation
@@ -148,6 +156,7 @@ const fetch_not_confirmed_rides = async () => {
 module.exports = {
   register_ride,
   set_ride_local_or_outstation,
+  set_ride_vehicle_type,
   set_ride_day_or_night,
   set_ride_oneway_or_return,
   set_ride_pickup_location,
