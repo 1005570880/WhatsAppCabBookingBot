@@ -118,6 +118,19 @@ const notifyAdminApproval = async (phone, approved, client) => {
   return `Conductor ${rows[0].full_name || phone}: ${approved ? "aprobado" : "rechazado"}.`;
 };
 
+const getAssignedDriver = async (rideId) => {
+  const [rows] = await db.execute(
+    `SELECT r.dispatch_status, r.assigned_driver_id,
+            d.full_name AS driver_name, d.whatsapp_no AS driver_whatsapp,
+            d.vehicle_plate AS driver_plate, d.vehicle_type AS driver_vehicle
+     FROM user_ride r
+     LEFT JOIN drivers d ON d.driver_id = r.assigned_driver_id
+     WHERE r.r_id = ? LIMIT 1`,
+    [rideId]
+  );
+  return rows[0] || null;
+};
+
 const getRide = async (rideId) => {
   const [rows] = await db.execute("SELECT * FROM user_ride WHERE r_id = ? LIMIT 1", [rideId]);
   return rows[0] || null;
@@ -495,4 +508,4 @@ const handleIncomingMessage = async ({ phone: rawPhone, body, isOwner, client })
   return false;
 };
 
-module.exports = { initialize, handleIncomingMessage, dispatchLatestRide, processExpiredOffers, releaseDriverAfterCompletion, cancelLatestRide };
+module.exports = { initialize, handleIncomingMessage, dispatchLatestRide, processExpiredOffers, releaseDriverAfterCompletion, cancelLatestRide, getAssignedDriver };
