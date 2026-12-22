@@ -33,7 +33,7 @@ El prototipo incorpora un flujo inicial de registro y despacho:
 2. Registra nombre, modalidad (moto o carro) y placa.
 3. La solicitud queda pendiente de revisión administrativa.
 4. Un administrador autorizado puede aprobar con `aprobar conductor +57XXXXXXXXXX` o rechazar con `rechazar conductor +57XXXXXXXXXX`.
-5. El conductor aprobado activa o pausa su disponibilidad con `disponible` y `ocupado`.
+5. El conductor aprobado activa o pausa su disponibilidad con `disponible` y `ocupado`. Al terminar un servicio asignado, responde `finalizado ID_SERVICIO` para cerrarlo y liberar disponibilidad.
 6. Al confirmar un pasajero su solicitud, el sistema ofrece el servicio a un conductor disponible de la misma modalidad. El conductor responde `aceptar ID` o `rechazar ID`. Si rechaza, el sistema intenta con otro conductor.
 7. La primera aceptación válida asigna el servicio y notifica al pasajero.
 
