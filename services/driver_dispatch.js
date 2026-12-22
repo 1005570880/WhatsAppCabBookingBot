@@ -60,6 +60,10 @@ const startRegistration = async (phone, client) => {
     await client.sendMessage(jidFor(phone), "Tu registro como conductor ya está aprobado. Usa *disponible* o *ocupado* para actualizar tu estado.");
     return;
   }
+  if (rows[0]?.approval_status === "suspended") {
+    await client.sendMessage(jidFor(phone), "Tu cuenta de conductor está suspendida. Comunícate con la administración de Conecta Sincelejo.");
+    return;
+  }
   await db.execute(
     `INSERT INTO drivers (whatsapp_no, approval_status, registration_step)
      VALUES (?, 'incomplete', 'name')
@@ -107,15 +111,20 @@ const processRegistration = async (phone, body, driver, client) => {
   return false;
 };
 
-const notifyAdminApproval = async (phone, approved, client) => {
+const updateDriverStatus = async (phone, action, client) => {
   const [rows] = await db.execute("SELECT full_name FROM drivers WHERE whatsapp_no = ?", [phone]);
-  if (!rows.length) return "No existe una solicitud para ese número.";
-  const status = approved ? "approved" : "rejected";
-  await db.execute("UPDATE drivers SET approval_status = ?, is_available = 0 WHERE whatsapp_no = ?", [status, phone]);
-  await client.sendMessage(jidFor(phone), approved
-    ? "Tu registro fue *aprobado*. Cuando estés listo para recibir solicitudes, escribe *disponible*."
-    : "Tu solicitud de registro no fue aprobada. Comunícate con la administración de Conecta Sincelejo.");
-  return `Conductor ${rows[0].full_name || phone}: ${approved ? "aprobado" : "rechazado"}.`;
+  if (!rows.length) return "No existe un registro para ese número.";
+  const transitions = {
+    aprobar: { status: "approved", label: "aprobado", message: "Tu registro fue *aprobado*. Cuando estés listo para recibir solicitudes, escribe *disponible*." },
+    rechazar: { status: "rejected", label: "rechazado", message: "Tu solicitud de registro no fue aprobada. Comunícate con la administración de Conecta Sincelejo." },
+    suspender: { status: "suspended", label: "suspendido", message: "Tu cuenta de conductor fue *suspendida*. No podrás recibir servicios. Comunícate con la administración." },
+    reactivar: { status: "approved", label: "reactivado", message: "Tu cuenta fue reactivada. Para recibir solicitudes, escribe *disponible*." },
+  };
+  const transition = transitions[action];
+  if (!transition) return "Acción administrativa no válida.";
+  await db.execute("UPDATE drivers SET approval_status = ?, is_available = 0 WHERE whatsapp_no = ?", [transition.status, phone]);
+  await client.sendMessage(jidFor(phone), transition.message);
+  return `Conductor ${rows[0].full_name || phone}: ${transition.label}. La disponibilidad quedó desactivada.`;
 };
 
 const getAssignedDriver = async (rideId) => {
@@ -417,23 +426,26 @@ const handleIncomingMessage = async ({ phone: rawPhone, body, isOwner, client })
   const lower = text.toLowerCase();
 
   if (isOwner) {
-    if (lower === "conductores pendientes") {
-      const [pending] = await db.execute(
-        "SELECT full_name, whatsapp_no, vehicle_type, vehicle_plate FROM drivers WHERE approval_status = 'pending' ORDER BY created_at ASC"
+    if (lower === "conductores pendientes" || lower === "conductores") {
+      const pendingOnly = lower === "conductores pendientes";
+      const [drivers] = await db.execute(
+        pendingOnly
+          ? "SELECT full_name, whatsapp_no, vehicle_type, vehicle_plate, approval_status, is_available FROM drivers WHERE approval_status = 'pending' ORDER BY created_at ASC"
+          : "SELECT full_name, whatsapp_no, vehicle_type, vehicle_plate, approval_status, is_available FROM drivers ORDER BY created_at DESC LIMIT 100"
       );
-      const report = pending.length
-        ? pending.map((item) => `- ${item.full_name} | ${item.whatsapp_no} | ${item.vehicle_type} | ${item.vehicle_plate}`).join("\n")
-        : "No hay solicitudes pendientes.";
+      const report = drivers.length
+        ? drivers.map((item) => `- ${item.full_name || "Sin nombre"} | ${item.whatsapp_no} | ${item.vehicle_type || "Sin vehículo"} | ${item.vehicle_plate || "Sin placa"} | ${item.approval_status} | ${item.is_available ? "disponible" : "no disponible"}`).join("\n")
+        : pendingOnly ? "No hay solicitudes pendientes." : "No hay conductores registrados.";
       await client.sendMessage(jidFor(phone), report);
       return true;
     }
-    const approval = lower.match(/^(aprobar|rechazar)\s+conductor\s+([+\d\s-]+)$/i);
-    if (approval) {
-      const target = normalizePhone(approval[2]);
+    const adminAction = lower.match(/^(aprobar|rechazar|suspender|reactivar)\s+conductor\s+([+\d\s-]+)$/i);
+    if (adminAction) {
+      const target = normalizePhone(adminAction[2]);
       if (!target) {
         await client.sendMessage(jidFor(phone), "Número de WhatsApp no válido.");
       } else {
-        const result = await notifyAdminApproval(target, approval[1] === "aprobar", client);
+        const result = await updateDriverStatus(target, adminAction[1], client);
         await client.sendMessage(jidFor(phone), result);
       }
       return true;
