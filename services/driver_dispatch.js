@@ -347,7 +347,7 @@ const completeAssignedRide = async (phone, rideId, client) => {
   try {
     await conn.beginTransaction();
     const [drivers] = await conn.execute(
-      "SELECT driver_id, full_name FROM drivers WHERE whatsapp_no = ? AND approval_status = 'approved' FOR UPDATE",
+      "SELECT driver_id, full_name, approval_status FROM drivers WHERE whatsapp_no = ? AND approval_status IN ('approved', 'suspended') FOR UPDATE",
       [phone]
     );
     if (!drivers.length) {
@@ -371,12 +371,17 @@ const completeAssignedRide = async (phone, rideId, client) => {
       [rideId]
     );
     await conn.execute(
-      "UPDATE drivers SET is_available = 1 WHERE driver_id = ?",
+      "UPDATE drivers SET is_available = IF(approval_status = 'approved', 1, 0) WHERE driver_id = ?",
       [drivers[0].driver_id]
     );
     await conn.execute("UPDATE users SET user_state = 1 WHERE user_whatsapp_no = ?", [customerPhone]);
     await conn.commit();
-    await client.sendMessage(jidFor(phone), `Servicio #${rideId} marcado como finalizado. Tu disponibilidad quedó activada.`);
+    await client.sendMessage(
+      jidFor(phone),
+      drivers[0].approval_status === "approved"
+        ? `Servicio #${rideId} marcado como finalizado. Tu disponibilidad quedó activada.`
+        : `Servicio #${rideId} marcado como finalizado. Tu cuenta continúa suspendida y no recibirás nuevas solicitudes.`
+    );
     await client.sendMessage(jidFor(customerPhone), "El conductor reportó que el servicio finalizó. Gracias por usar Conecta Sincelejo.");
     const [waiting] = await db.execute(
       "SELECT r_id FROM user_ride WHERE ride_status = 2 AND dispatch_status = 'unmatched' AND vehicle_type = ? AND assigned_driver_id IS NULL ORDER BY registered_datetime ASC LIMIT 1",
