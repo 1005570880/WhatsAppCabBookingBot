@@ -708,7 +708,7 @@ client.on("message", async (msg) => {
         if (result.length == 1) {
           let user_data = result[0];
 
-          if (msg.body.toLowerCase() == "cancel") {
+          if (String(msg.body || '').toLowerCase() == "cancel") {
             try {
               await SendRideCancledMessageToOwner(user_whatsapp_no);
             } catch {}
@@ -734,7 +734,7 @@ client.on("message", async (msg) => {
             //   msg.from,
             //   'Your Ride is Cancelled Successfully!'
             // );
-          } else if (msg.body.toLowerCase() == "menu") {
+          } else if (String(msg.body || '').toLowerCase() == "menu") {
             client.sendMessage(msg.from, user_state.user_menu());
           } else if (msg.body == 11) {
             const rideData = await user_ride_db.get_user_ride_confirmed(user_whatsapp_no);
@@ -926,8 +926,8 @@ client.on("message", async (msg) => {
           } else if (user_data.user_state == 8) {
             if (moment(msg.body, "LT", true).isValid()) {
               if (
-                msg.body.toLowerCase().endsWith("am") ||
-                msg.body.toLowerCase().endsWith("pm")
+                String(msg.body || '').toLowerCase().endsWith("am") ||
+                String(msg.body || '').toLowerCase().endsWith("pm")
               ) {
                 let ride_data = await user_ride_db.get_user_ride(
                   user_whatsapp_no
