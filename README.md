@@ -6,6 +6,12 @@ Conecta Sincelejo es un proyecto en desarrollo cuyo único objeto es facilitar l
 
 > **Estado:** prototipo en desarrollo. El repositorio conserva el flujo heredado de reservas de transporte y requiere auditoría, adaptación operativa, pruebas y revisión normativa antes de cualquier piloto.
 
+## Modalidades de transporte
+
+- **Moto:** modalidad principal de la plataforma.
+- **Carro:** alternativa disponible en el mismo flujo de solicitud.
+- El pasajero elige moto o carro al iniciar la reserva; ambos son exclusivamente para transporte de pasajeros.
+
 ## Alcance funcional
 
 - Solicitud de un viaje por WhatsApp.
