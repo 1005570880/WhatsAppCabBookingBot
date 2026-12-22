@@ -15,9 +15,6 @@ const mysql = require("mysql2/promise");
 const cron = require("node-cron");
 const { format } = require("mysql2/promise");
 const admin_state = require("./admin_state/admin_state");
-const localServices = require("./services/local_services");
-const dispatch = require("./services/dispatch");
-const localBot = require("./services/whatsapp_flow");
 const fs = require("fs");
 const readline = require("readline");
 const path = require("path");
@@ -206,8 +203,6 @@ connect_database()
     await user_ride_db.set_user_ride_db_connection(con);
     await owner_db.set_owner_db_connection(con);
     await rate_card_db.set_rate_card_db_connection(con);
-    localServices.configure(con);
-    dispatch.configure(con);
 
     console.log("Conecta Sincelejo is starting WhatsApp client...");
     await client.initialize();
@@ -541,8 +536,6 @@ client.on("message", async (msg) => {
     let user_whatsapp_no = "+" + r_funcs.extract_integer(msg.from);
 
     owner_number = owners.indexOf(user_whatsapp_no);
-
-    if (owner_number === -1 && await localBot.handleMessage(msg, client)) return;
 
     if (owner_number != -1) {
       let current_owner_number = owners[owner_number];
