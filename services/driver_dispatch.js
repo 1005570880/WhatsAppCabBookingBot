@@ -155,6 +155,11 @@ const dispatchNext = async (rideId, client) => {
            SELECT 1 FROM ride_offers o
            WHERE o.ride_id = ? AND o.driver_id = d.driver_id
          )
+         AND NOT EXISTS (
+           SELECT 1 FROM ride_offers pending_offer
+           WHERE pending_offer.driver_id = d.driver_id
+             AND pending_offer.offer_status = 'pending'
+         )
        ORDER BY d.last_assigned_at IS NOT NULL, d.last_assigned_at ASC, d.driver_id ASC
        LIMIT 1 FOR UPDATE`,
       [ride.vehicle_type || "moto", rideId]
@@ -172,7 +177,6 @@ const dispatchNext = async (rideId, client) => {
         [rideId, driver.driver_id]
       );
       await conn.execute("UPDATE user_ride SET dispatch_status = 'offered' WHERE r_id = ?", [rideId]);
-      await conn.execute("UPDATE drivers SET is_available = 0 WHERE driver_id = ?", [driver.driver_id]);
       customerPhone = ride.user_whatsapp_no;
       driverPhone = driver.whatsapp_no;
       const pickup = await ed.decode_ed(ride.pickup_location || "");
@@ -230,12 +234,12 @@ const respondToOffer = async (phone, offerId, accept, client) => {
   try {
     await conn.beginTransaction();
     const [offers] = await conn.execute(
-      `SELECT o.*, d.whatsapp_no, d.full_name, d.vehicle_type, d.vehicle_plate, d.approval_status
+      `SELECT o.*, d.whatsapp_no, d.full_name, d.vehicle_type, d.vehicle_plate, d.approval_status, d.is_available
        FROM ride_offers o JOIN drivers d ON d.driver_id = o.driver_id
        WHERE o.offer_id = ? AND d.whatsapp_no = ? FOR UPDATE`,
       [offerId, phone]
     );
-    if (!offers.length || offers[0].offer_status !== "pending" || offers[0].approval_status !== "approved") {
+    if (!offers.length || offers[0].offer_status !== "pending" || offers[0].approval_status !== "approved" || !offers[0].is_available) {
       await conn.rollback();
       await client.sendMessage(jidFor(phone), "La oferta no existe o ya fue respondida.");
       return true;
@@ -257,7 +261,6 @@ const respondToOffer = async (phone, offerId, accept, client) => {
       customerPhone = rides[0].user_whatsapp_no;
     } else {
       await conn.execute("UPDATE ride_offers SET offer_status = 'rejected', responded_at = NOW() WHERE offer_id = ?", [offerId]);
-      await conn.execute("UPDATE drivers SET is_available = 1 WHERE driver_id = ?", [offer.driver_id]);
     }
     await conn.commit();
     if (accept) {
@@ -290,10 +293,6 @@ const processExpiredOffers = async (client) => {
       [offer.offer_id]
     );
     if (!updated.affectedRows) continue;
-    await db.execute(
-      "UPDATE drivers SET is_available = 1 WHERE driver_id = ? AND approval_status = 'approved'",
-      [offer.driver_id]
-    );
     rideIds.add(offer.ride_id);
     await client.sendMessage(jidFor(offer.whatsapp_no), `La oferta #${offer.offer_id} venció por falta de respuesta.`).catch(() => {});
   }
