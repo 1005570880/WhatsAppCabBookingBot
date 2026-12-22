@@ -118,7 +118,7 @@ La búsqueda por proximidad devuelve candidatos activos y disponibles con ubicac
 - Aceptación/rechazo de ofertas con transacciones y bloqueos de fila para reducir condiciones de carrera.
 - Al aceptar, marca al prestador como ocupado y asigna la solicitud; las demás ofertas pendientes se cancelan.
 
-Estos métodos todavía no envían mensajes de WhatsApp ni están conectados al flujo conversacional. Tampoco se ha ejecutado una prueba de integración contra MySQL; deben probarse antes de habilitar usuarios reales.
+El módulo `services/whatsapp_flow.js` incorpora un primer flujo de conversación: saludo, selección de categoría, descripción, recepción de ubicación o dirección, creación de solicitud y envío de una oferta al prestador. El prestador puede responder `ACEPTAR <id>` o `RECHAZAR <id>`. La sesión conversacional se mantiene actualmente en memoria y se pierde al reiniciar el proceso; debe persistirse antes de un piloto público. Tampoco se ha ejecutado una prueba de integración contra MySQL ni se ha verificado la entrega real de mensajes; deben probarse antes de habilitar usuarios reales.
 
 Durante el arranque, el pool se configura mediante `localServices.configure(pool)` y `dispatch.configure(pool)`. El módulo de despacho expone `dispatchNextProvider({ requestId, radiusKm })` y `respondToOffer({ offerId, providerWhatsapp, decision })`.
 
@@ -137,7 +137,7 @@ Este repositorio es una adaptación del proyecto **WhatsApp Cab Booking Bot**, o
 ## Próximos hitos
 
 - [ ] Auditar y estabilizar la ejecución del proyecto heredado.
-- [ ] Adaptar los textos y estados al catálogo de servicios locales.
+- [x] Incorporar un primer flujo conversacional de solicitudes por WhatsApp (pendiente de pruebas reales).
 - [x] Diseñar el esquema y las operaciones básicas de registro de prestadores.
 - [x] Incorporar campos y operaciones básicas de ubicación y disponibilidad.
 - [x] Implementar el motor transaccional de ofertas y aceptación (pendiente de pruebas de integración y conexión a WhatsApp).
