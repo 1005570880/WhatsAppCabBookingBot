@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - main
+      - branding/conecta-sincelejo
 
 jobs:
   validate:
@@ -19,11 +20,11 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install dependencies without running browser installers
+        run: npm ci --ignore-scripts
 
       - name: Check JavaScript syntax
         shell: bash
