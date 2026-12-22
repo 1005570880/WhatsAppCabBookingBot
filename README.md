@@ -50,12 +50,11 @@ La integración actual utiliza WhatsApp Web y no la API oficial de WhatsApp Busi
 
 ## Desarrollo
 
-1. Auditar y estabilizar el flujo de reservas heredado.
-2. Diseñar el registro y la validación de conductores conforme al modelo de transporte que resulte legalmente aplicable.
-3. Implementar asignación automatizada y control de disponibilidad.
-4. Persistir estados conversacionales y de viaje.
-5. Incorporar notificaciones, cancelaciones, trazabilidad y recuperación ante fallos.
-6. Realizar pruebas técnicas y revisión jurídica antes de un piloto.
+1. Ejecutar pruebas de integración con una base de datos limpia y una cuenta de WhatsApp de pruebas.
+2. Incorporar validación documental y controles operativos de conductores, según el modelo legal autorizado.
+3. Migrar la integración a la API oficial de WhatsApp Business Platform si el modelo comercial lo requiere.
+4. Añadir monitoreo, trazabilidad, recuperación ante fallos y pruebas de carga.
+5. Realizar revisión jurídica y de protección de datos antes de un piloto.
 
 ## Ejecución local
 
