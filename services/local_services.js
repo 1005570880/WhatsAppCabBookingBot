@@ -17,17 +17,24 @@ async function listCategories() {
   const [rows] = await db().execute("SELECT id,name,slug,description FROM service_categories WHERE is_active=1 ORDER BY name");
   return rows;
 }
+async function getProviderByWhatsapp(whatsappNumber) {
+  const [rows] = await db().execute("SELECT id,display_name,category_id,status,availability FROM providers WHERE whatsapp_number=? LIMIT 1", [phone(whatsappNumber)]);
+  return rows[0] || null;
+}
 async function registerProvider({ whatsappNumber, displayName, categoryId, description = null }) {
+  const normalizedPhone = phone(whatsappNumber);
   const name = String(displayName || "").trim(), category = Number(categoryId);
   if (!name || name.length > 120) throw new Error("Display name is required (max 120 characters).");
   if (!Number.isSafeInteger(category) || category < 1) throw new Error("Invalid category.");
+  const existing = await getProviderByWhatsapp(normalizedPhone);
+  if (existing) return { id: existing.id, status: existing.status, alreadyRegistered: true };
   const [result] = await db().execute("INSERT INTO providers (whatsapp_number,display_name,category_id,description) VALUES (?,?,?,?)",
-    [phone(whatsappNumber),name,category,description ? String(description).slice(0,1000) : null]);
-  return result.insertId;
+    [normalizedPhone,name,category,description ? String(description).slice(0,1000) : null]);
+  return { id: result.insertId, status: "pending", alreadyRegistered: false };
 }
 async function setProviderAvailability({ whatsappNumber, availability }) {
   if (!["offline","available","busy"].includes(availability)) throw new Error("Invalid availability.");
-  const [result] = await db().execute("UPDATE providers SET availability=? WHERE whatsapp_number=? AND status='active'",
+  const [result] = await db().execute("UPDATE providers SET availability=? WHERE whatsapp_number=? AND status IN ('pending','active')",
     [availability,phone(whatsappNumber)]);
   return result.affectedRows === 1;
 }
@@ -60,4 +67,4 @@ async function findNearbyProviders({ categoryId, latitude, longitude, radiusKm =
   const [rows] = await db().execute(sql,[latValue,latValue,lngValue,category,radius,take]);
   return rows;
 }
-module.exports = { configure,listCategories,registerProvider,setProviderAvailability,updateProviderLocation,createRequest,findNearbyProviders };
+module.exports = { configure,listCategories,getProviderByWhatsapp,registerProvider,setProviderAvailability,updateProviderLocation,createRequest,findNearbyProviders };
