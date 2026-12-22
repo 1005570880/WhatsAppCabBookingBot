@@ -40,6 +40,9 @@ const connect_database = async () => {
       user: process.env.DB_USERNAME,
       password: process.env.DB_PASSWORD,
       database: process.env.MYSQL_DATABASE,
+      // Railway MySQL uses caching_sha2_password; negotiate TLS instead of
+      // retrieving the RSA key over an unencrypted connection.
+      ssl: { rejectUnauthorized: false },
       multipleStatements: true, // Allows multiple queries in one execution
     });
 
