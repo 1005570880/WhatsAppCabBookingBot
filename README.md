@@ -18,8 +18,8 @@ Conecta Sincelejo es un proyecto en desarrollo cuyo único objeto es facilitar l
 - Captura de nombre, punto de recogida, destino, fecha y hora.
 - Modalidad local o intermunicipal, cuando resulte legalmente procedente.
 - Confirmación y notificaciones del estado de la reserva.
-- Gestión automatizada de disponibilidad y asignación de conductores, como siguiente etapa.
-- Cancelaciones, trazabilidad y calificaciones, como etapas posteriores.
+- Registro de conductores, disponibilidad y asignación automatizada por modalidad.
+- Cancelación de solicitudes, vencimiento de ofertas y cierre de servicios por el conductor.
 
 El objetivo operativo es que la plataforma gestione las tareas ordinarias automáticamente, sin que el propietario tenga que intervenir en cada reserva. La automatización no sustituye la habilitación, autorización, vinculación ni demás requisitos que exija la normativa de transporte aplicable.
 
