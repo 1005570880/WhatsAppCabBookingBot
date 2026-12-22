@@ -28,15 +28,14 @@ Antes de usar los comandos administrativos, configura `ADMIN_WHATSAPP_NUMBERS` e
 
 El prototipo incorpora un flujo inicial de registro y despacho:
 
-1. El pasajero elige moto o carro, comparte el punto de recogida y escribe el destino; el flujo no exige fecha, horario, ida/regreso ni selección de tarifa para una solicitud inmediata.
-
-1. El interesado escribe **CONDUCTOR** por WhatsApp.
-2. Registra nombre, modalidad (moto o carro) y placa.
-3. La solicitud queda pendiente de revisión administrativa.
-4. Un administrador autorizado puede aprobar con `aprobar conductor +57XXXXXXXXXX` o rechazar con `rechazar conductor +57XXXXXXXXXX`.
-5. El conductor aprobado activa o pausa su disponibilidad con `disponible` y `ocupado`. Al terminar un servicio asignado, responde `finalizado ID_SERVICIO` para cerrarlo y liberar disponibilidad.
-6. Al confirmar un pasajero su solicitud, el sistema ofrece el servicio a un conductor disponible de la misma modalidad. El conductor responde `aceptar ID` o `rechazar ID`. Si rechaza, el sistema intenta con otro conductor.
-7. La primera aceptación válida asigna el servicio y notifica al pasajero.
+1. El pasajero elige moto o carro, comparte el punto de recogida y escribe el destino. La solicitud inmediata no exige fecha, horario, ida/regreso ni selección de tarifa.
+2. El interesado en conducir escribe **CONDUCTOR** por WhatsApp.
+3. Registra nombre, modalidad (moto o carro) y placa; la solicitud queda pendiente de revisión administrativa.
+4. Un administrador autorizado consulta solicitudes con `conductores pendientes` y aprueba con `aprobar conductor +57XXXXXXXXXX` o rechaza con `rechazar conductor +57XXXXXXXXXX`.
+5. El conductor aprobado activa o pausa su disponibilidad con `disponible` y `ocupado`.
+6. Al confirmar el pasajero, el sistema ofrece el servicio a un conductor disponible de la misma modalidad. Responde `aceptar ID` o `rechazar ID`; si no responde en aproximadamente un minuto o rechaza, el sistema intenta con otro conductor.
+7. La primera aceptación válida asigna el servicio y notifica al pasajero con los datos de contacto del conductor.
+8. Al terminar, el conductor responde `finalizado ID_SERVICIO` para cerrar el servicio y liberar su disponibilidad. El pasajero puede consultar el estado con la opción 11 o cancelar con la opción 12.
 
 La aprobación técnica dentro del prototipo no equivale a una habilitación legal, ni valida por sí sola la idoneidad del conductor, la propiedad del vehículo, seguros, licencias o autorizaciones exigibles. Esos controles deben implementarse y verificarse antes de cualquier operación real. La asignación automática es una función de software, no una autorización para prestar transporte.
 
