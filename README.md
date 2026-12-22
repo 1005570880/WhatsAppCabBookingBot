@@ -26,7 +26,7 @@ La publicación de servicios y cualquier modalidad de transporte de pasajeros de
 4. **Asignación:** desarrollar reglas para seleccionar prestadores disponibles, evitando asignaciones duplicadas.
 5. **Gestión:** incorporar herramientas para confirmar, cancelar y cerrar solicitudes.
 
-Estos puntos son objetivos de desarrollo, no funcionalidades que ya estén implementadas.
+El esquema y las operaciones de datos iniciales están incorporados. El motor de ofertas transaccionales también está implementado como módulo, pero todavía no está conectado al flujo conversacional ni ha sido probado contra una instancia MySQL.
 
 ## Base tecnológica heredada
 
@@ -112,9 +112,15 @@ El módulo `services/local_services.js` expone operaciones de base de datos para
 - Crear solicitudes de servicios.
 - Buscar prestadores activos y disponibles por proximidad, usando ubicaciones actualizadas en los últimos 15 minutos.
 
-La búsqueda por proximidad devuelve candidatos; no envía mensajes ni asigna automáticamente solicitudes. La aceptación, expiración de ofertas, concurrencia y notificaciones deben implementarse y probarse antes de un piloto.
+La búsqueda por proximidad devuelve candidatos activos y disponibles con ubicación reciente. El módulo `services/dispatch.js` incorpora:
+- Oferta secuencial a un prestador cercano, evitando repetir prestadores para la misma solicitud.
+- Ventana de respuesta de tres minutos y expiración de ofertas vencidas.
+- Aceptación/rechazo de ofertas con transacciones y bloqueos de fila para reducir condiciones de carrera.
+- Al aceptar, marca al prestador como ocupado y asigna la solicitud; las demás ofertas pendientes se cancelan.
 
-Para integrarlo en otros módulos, el pool de MySQL se configura durante el arranque mediante `localServices.configure(pool)`.
+Estos métodos todavía no envían mensajes de WhatsApp ni están conectados al flujo conversacional. Tampoco se ha ejecutado una prueba de integración contra MySQL; deben probarse antes de habilitar usuarios reales.
+
+Durante el arranque, el pool se configura mediante `localServices.configure(pool)` y `dispatch.configure(pool)`. El módulo de despacho expone `dispatchNextProvider({ requestId, radiusKm })` y `respondToOffer({ offerId, providerWhatsapp, decision })`.
 
 ## Seguridad y datos
 
@@ -134,7 +140,7 @@ Este repositorio es una adaptación del proyecto **WhatsApp Cab Booking Bot**, o
 - [ ] Adaptar los textos y estados al catálogo de servicios locales.
 - [x] Diseñar el esquema y las operaciones básicas de registro de prestadores.
 - [x] Incorporar campos y operaciones básicas de ubicación y disponibilidad.
-- [ ] Implementar asignación y aceptación de solicitudes.
+- [x] Implementar el motor transaccional de ofertas y aceptación (pendiente de pruebas de integración y conexión a WhatsApp).
 - [ ] Revisar privacidad, seguridad y cumplimiento normativo antes de cualquier piloto.
 
 ---
