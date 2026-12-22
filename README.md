@@ -15,8 +15,7 @@ Conecta Sincelejo es un proyecto en desarrollo cuyo único objeto es facilitar l
 ## Alcance funcional
 
 - Solicitud de un viaje por WhatsApp.
-- Captura de nombre, punto de recogida, destino, fecha y hora.
-- Modalidad local o intermunicipal, cuando resulte legalmente procedente.
+- Captura de nombre, modalidad de vehículo, punto de recogida y destino.
 - Confirmación y notificaciones del estado de la reserva.
 - Registro de conductores, disponibilidad y asignación automatizada por modalidad.
 - Cancelación de solicitudes, vencimiento de ofertas y cierre de servicios por el conductor.
@@ -28,6 +27,8 @@ Antes de usar los comandos administrativos, configura `ADMIN_WHATSAPP_NUMBERS` e
 ## Registro y asignación de conductores
 
 El prototipo incorpora un flujo inicial de registro y despacho:
+
+1. El pasajero elige moto o carro, comparte el punto de recogida y escribe el destino; el flujo no exige fecha, horario, ida/regreso ni selección de tarifa para una solicitud inmediata.
 
 1. El interesado escribe **CONDUCTOR** por WhatsApp.
 2. Registra nombre, modalidad (moto o carro) y placa.
