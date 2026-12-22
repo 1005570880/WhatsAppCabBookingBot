@@ -162,6 +162,7 @@ const dispatchNext = async (rideId, client) => {
     `Modalidad: ${ride.vehicle_type}`,
     `Recogida: ${pickup}`,
     `Destino: ${destination}`,
+    `Contacto pasajero: ${ride.user_whatsapp_no}`,
     `Fecha: ${ride.ride_date ? new Date(ride.ride_date).toLocaleDateString("es-CO") : "Por confirmar"}`,
     `Hora: ${ride.ride_time || "Por confirmar"}`,
     "",
@@ -221,7 +222,7 @@ const respondToOffer = async (phone, offerId, accept, client) => {
     await conn.commit();
     if (accept) {
       await client.sendMessage(jidFor(phone), "Servicio asignado. Gracias por aceptar.");
-      await client.sendMessage(jidFor(customerPhone), `¡Conductor asignado!\nNombre: ${offer.full_name}\nVehículo: ${offer.vehicle_type}\nPlaca: ${offer.vehicle_plate}\nEl conductor se pondrá en contacto contigo para coordinar la recogida.`);
+      await client.sendMessage(jidFor(customerPhone), `¡Conductor asignado!\nNombre: ${offer.full_name}\nVehículo: ${offer.vehicle_type}\nPlaca: ${offer.vehicle_plate}\nContacto del conductor: ${offer.whatsapp_no}\nCoordina directamente la recogida.`);
     } else {
       await client.sendMessage(jidFor(phone), "Oferta rechazada. Buscaremos otro conductor.");
       await dispatchNext(rideId, client);
@@ -233,6 +234,54 @@ const respondToOffer = async (phone, offerId, accept, client) => {
   } finally {
     conn.release();
   }
+};
+
+const processExpiredOffers = async (client) => {
+  const [expired] = await db.execute(
+    `SELECT o.offer_id, o.ride_id, o.driver_id, d.whatsapp_no
+     FROM ride_offers o JOIN drivers d ON d.driver_id = o.driver_id
+     WHERE o.offer_status = 'pending'
+       AND o.offered_at < DATE_SUB(NOW(), INTERVAL 60 SECOND)`
+  );
+  const rideIds = new Set();
+  for (const offer of expired) {
+    const [updated] = await db.execute(
+      "UPDATE ride_offers SET offer_status = 'superseded', responded_at = NOW() WHERE offer_id = ? AND offer_status = 'pending'",
+      [offer.offer_id]
+    );
+    if (!updated.affectedRows) continue;
+    await db.execute(
+      "UPDATE drivers SET is_available = 1 WHERE driver_id = ? AND approval_status = 'approved'",
+      [offer.driver_id]
+    );
+    rideIds.add(offer.ride_id);
+    await client.sendMessage(jidFor(offer.whatsapp_no), `La oferta #${offer.offer_id} venció por falta de respuesta.`).catch(() => {});
+  }
+  for (const rideId of rideIds) {
+    await db.execute(
+      "UPDATE user_ride SET dispatch_status = 'searching' WHERE r_id = ? AND assigned_driver_id IS NULL",
+      [rideId]
+    );
+    await dispatchNext(rideId, client);
+  }
+};
+
+const releaseDriverAfterCompletion = async (customerPhone, client) => {
+  const [rides] = await db.execute(
+    "SELECT assigned_driver_id FROM user_ride WHERE user_whatsapp_no = ? AND ride_status = 4 ORDER BY r_id DESC LIMIT 1",
+    [normalizePhone(customerPhone)]
+  );
+  if (!rides.length || !rides[0].assigned_driver_id) return;
+  const driverId = rides[0].assigned_driver_id;
+  await db.execute(
+    "UPDATE drivers SET is_available = 1 WHERE driver_id = ? AND approval_status = 'approved'",
+    [driverId]
+  );
+  const [waiting] = await db.execute(
+    "SELECT r_id FROM user_ride WHERE ride_status = 2 AND dispatch_status = 'unmatched' AND vehicle_type = (SELECT vehicle_type FROM drivers WHERE driver_id = ?) AND assigned_driver_id IS NULL ORDER BY registered_datetime ASC LIMIT 1",
+    [driverId]
+  );
+  if (waiting.length) await dispatchNext(waiting[0].r_id, client);
 };
 
 const handleIncomingMessage = async ({ phone: rawPhone, body, isOwner, client }) => {
@@ -303,4 +352,4 @@ const handleIncomingMessage = async ({ phone: rawPhone, body, isOwner, client })
   return false;
 };
 
-module.exports = { initialize, handleIncomingMessage, dispatchLatestRide };
+module.exports = { initialize, handleIncomingMessage, dispatchLatestRide, processExpiredOffers, releaseDriverAfterCompletion };
