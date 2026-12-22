@@ -538,10 +538,11 @@ client.on("message", async (msg) => {
   // automation for personal chat
   if (msg.type === "chat" || msg.type === "location") {
     const message = String(msg.body || "").toLowerCase();
-    if (await localBot.handleMessage(msg, client)) return;
     let user_whatsapp_no = "+" + r_funcs.extract_integer(msg.from);
 
     owner_number = owners.indexOf(user_whatsapp_no);
+
+    if (owner_number === -1 && await localBot.handleMessage(msg, client)) return;
 
     if (owner_number != -1) {
       let current_owner_number = owners[owner_number];
