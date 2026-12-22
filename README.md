@@ -23,6 +23,20 @@ Conecta Sincelejo es un proyecto en desarrollo cuyo único objeto es facilitar l
 
 El objetivo operativo es que la plataforma gestione las tareas ordinarias automáticamente, sin que el propietario tenga que intervenir en cada reserva. La automatización no sustituye la habilitación, autorización, vinculación ni demás requisitos que exija la normativa de transporte aplicable.
 
+## Registro y asignación de conductores
+
+El prototipo incorpora un flujo inicial de registro y despacho:
+
+1. El interesado escribe **CONDUCTOR** por WhatsApp.
+2. Registra nombre, modalidad (moto o carro) y placa.
+3. La solicitud queda pendiente de revisión administrativa.
+4. Un administrador autorizado puede aprobar con `aprobar conductor +57XXXXXXXXXX` o rechazar con `rechazar conductor +57XXXXXXXXXX`.
+5. El conductor aprobado activa o pausa su disponibilidad con `disponible` y `ocupado`.
+6. Al confirmar un pasajero su solicitud, el sistema ofrece el servicio a un conductor disponible de la misma modalidad. El conductor responde `aceptar ID` o `rechazar ID`. Si rechaza, el sistema intenta con otro conductor.
+7. La primera aceptación válida asigna el servicio y notifica al pasajero.
+
+La aprobación técnica dentro del prototipo no equivale a una habilitación legal, ni valida por sí sola la idoneidad del conductor, la propiedad del vehículo, seguros, licencias o autorizaciones exigibles. Esos controles deben implementarse y verificarse antes de cualquier operación real. La asignación automática es una función de software, no una autorización para prestar transporte.
+
 ## Base tecnológica
 
 - Node.js.
