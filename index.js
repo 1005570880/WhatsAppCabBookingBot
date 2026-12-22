@@ -709,31 +709,18 @@ client.on("message", async (msg) => {
           let user_data = result[0];
 
           if (String(msg.body || '').toLowerCase() == "cancel") {
-            try {
-              await SendRideCancledMessageToOwner(user_whatsapp_no);
-            } catch {}
-            await user_ride_db.cancle_ride_booking(user_whatsapp_no);
-            await driver_dispatch.cancelLatestRide(user_whatsapp_no, client);
-            await user_db.updateUserState(user_whatsapp_no, 1);
-
-            let ride_data = await user_ride_db.get_user_ride(user_whatsapp_no);
-
-            if (
-              ride_data[0].ride_status == 1 ||
-              ride_data[0].ride_status == 2
-            ) {
-              await client.sendMessage(
-                msg.from,
-                "Your Ride is Cancelled Successfully!"
-              );
+            const ride_data = await user_ride_db.get_user_ride(user_whatsapp_no);
+            if (ride_data.length && [1, 2].includes(Number(ride_data[0].ride_status))) {
+              try {
+                await SendRideCancledMessageToOwner(user_whatsapp_no);
+              } catch {}
+              await user_ride_db.cancle_ride_booking(user_whatsapp_no);
+              await driver_dispatch.cancelLatestRide(user_whatsapp_no, client);
+              await user_db.updateUserState(user_whatsapp_no, 1);
+              await client.sendMessage(msg.from, "Tu solicitud fue cancelada.");
             } else {
-              await client.sendMessage(msg.from, "No Ride Found!");
+              await client.sendMessage(msg.from, "No tienes una solicitud activa para cancelar.");
             }
-
-            // client.sendMessage(
-            //   msg.from,
-            //   'Your Ride is Cancelled Successfully!'
-            // );
           } else if (String(msg.body || '').toLowerCase() == "menu") {
             client.sendMessage(msg.from, user_state.user_menu());
           } else if (msg.body == 11) {
@@ -759,27 +746,15 @@ client.on("message", async (msg) => {
               await client.sendMessage(msg.from, "No tienes un viaje activo.");
             }
           } else if (msg.body == 12) {
-            let ride_data = await user_ride_db.get_user_ride(user_whatsapp_no);
-
-            if (ride_data.length > 0) {
+            const ride_data = await user_ride_db.get_user_ride(user_whatsapp_no);
+            if (ride_data.length && [1, 2].includes(Number(ride_data[0].ride_status))) {
               await SendRideCancledMessageToOwner(user_whatsapp_no);
               await user_ride_db.cancle_ride_booking(user_whatsapp_no);
               await driver_dispatch.cancelLatestRide(user_whatsapp_no, client);
               await user_db.updateUserState(user_whatsapp_no, 1);
-
-              if (
-                ride_data[0].ride_status == 1 ||
-                ride_data[0].ride_status == 2
-              ) {
-                await client.sendMessage(
-                  msg.from,
-                  "Your Ride is Cancelled Successfully!"
-                );
-              } else {
-                await client.sendMessage(msg.from, "No Ride Found!");
-              }
+              await client.sendMessage(msg.from, "Tu solicitud fue cancelada.");
             } else {
-              client.sendMessage(msg.from, "No Ride Found!");
+              await client.sendMessage(msg.from, "No tienes una solicitud activa para cancelar.");
             }
           }
 
