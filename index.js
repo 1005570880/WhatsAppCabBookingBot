@@ -3,6 +3,7 @@ const qrcode = require("qrcode-terminal");
 const axios = require("axios").default;
 const user_db = require("./ORM/user/user_orm");
 const user_ride_db = require("./ORM/user/user_ride_orm");
+const driver_dispatch = require("./services/driver_dispatch");
 const owner_db = require("./ORM/owner/owner_orm");
 const rate_card_db = require("./ORM/rate_card/rate_card");
 // const wish_user = require('./wish/wish');
@@ -209,6 +210,7 @@ connect_database()
 
     await user_db.set_user_db_connection(con);
     await user_ride_db.set_user_ride_db_connection(con);
+    await driver_dispatch.initialize(con);
     await owner_db.set_owner_db_connection(con);
     await rate_card_db.set_rate_card_db_connection(con);
 
@@ -542,6 +544,14 @@ client.on("message", async (msg) => {
   if (msg.type === "chat" || msg.type === "location") {
     const message = String(msg.body || "").toLowerCase();
     let user_whatsapp_no = "+" + r_funcs.extract_integer(msg.from);
+
+    const driverMessageHandled = await driver_dispatch.handleIncomingMessage({
+      phone: user_whatsapp_no,
+      body: msg.body,
+      isOwner: owners.includes(user_whatsapp_no),
+      client,
+    });
+    if (driverMessageHandled) return;
 
     owner_number = owners.indexOf(user_whatsapp_no);
 
@@ -953,13 +963,12 @@ client.on("message", async (msg) => {
             if (msg.body == 1 || msg.body == 2) {
               if (msg.body == 1) {
                 await user_ride_db.set_ride_confirm_booking(user_whatsapp_no);
-                client.sendMessage(
+                await client.sendMessage(
                   msg.from,
                   user_state.user_state_10(user_data.user_fullname)
                 );
-                await SendRideConfirmedMessageToOwner(
-                  user_data.user_whatsapp_no
-                );
+                await SendRideConfirmedMessageToOwner(user_data.user_whatsapp_no);
+                await driver_dispatch.dispatchLatestRide(user_whatsapp_no, client);
               } else {
                 await user_db.updateUserState(user_whatsapp_no, 10);
                 client.sendMessage(msg.from, user_state.user_state_11());
@@ -1002,14 +1011,13 @@ client.on("message", async (msg) => {
               } else if (msg.body == 5) {
                 await user_ride_db.set_ride_confirm_booking(user_whatsapp_no);
                 await user_db.updateUserState(user_whatsapp_no, 14);
-                client.sendMessage(
+                await client.sendMessage(
                   msg.from,
                   user_state.user_state_10(user_data.user_fullname)
                 );
-                client.sendMessage(msg.from, user_state.user_menu());
-                await SendRideConfirmedMessageToOwner(
-                  user_data.user_whatsapp_no
-                );
+                await client.sendMessage(msg.from, user_state.user_menu());
+                await SendRideConfirmedMessageToOwner(user_data.user_whatsapp_no);
+                await driver_dispatch.dispatchLatestRide(user_whatsapp_no, client);
               }
             } else {
               client.sendMessage(msg.from, user_state.user_state_11());
