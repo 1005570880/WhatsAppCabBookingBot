@@ -536,8 +536,8 @@ const SendRideCancledMessageToOwner = async (client_whatsapp_no) => {
 
 client.on("message", async (msg) => {
   // automation for personal chat
-  if (msg.type === "chat") {
-    const message = msg.body.toLowerCase();
+  if (msg.type === "chat" || msg.type === "location") {
+    const message = String(msg.body || "").toLowerCase();
     if (await localBot.handleMessage(msg, client)) return;
     let user_whatsapp_no = "+" + r_funcs.extract_integer(msg.from);
 
