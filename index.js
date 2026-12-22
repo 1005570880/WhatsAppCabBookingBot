@@ -704,6 +704,7 @@ client.on("message", async (msg) => {
               await SendRideCancledMessageToOwner(user_whatsapp_no);
             } catch {}
             await user_ride_db.cancle_ride_booking(user_whatsapp_no);
+            await driver_dispatch.cancelLatestRide(user_whatsapp_no, client);
             await user_db.updateUserState(user_whatsapp_no, 1);
 
             let ride_data = await user_ride_db.get_user_ride(user_whatsapp_no);
