@@ -94,6 +94,7 @@ async function dispatchNextProvider({ requestId, radiusKm = 5 }) {
       return {
         offered: true,
         requestId: Number(requestId),
+        offerId: (await pool.execute("SELECT id FROM request_offers WHERE request_id=? AND provider_id=? AND status='sent' ORDER BY id DESC LIMIT 1", [requestId, provider.id]))[0][0]?.id,
         provider: {
           id: provider.id,
           displayName: provider.display_name,
@@ -142,7 +143,7 @@ async function respondToOffer({ offerId, providerWhatsapp, decision }) {
     }
     requestId = offer.request_id;
     const [requests] = await conn.execute(
-      "SELECT status,assigned_provider_id FROM service_requests WHERE id=? FOR UPDATE",
+      "SELECT status,assigned_provider_id,customer_whatsapp FROM service_requests WHERE id=? FOR UPDATE",
       [requestId]
     );
     const request = requests[0];
@@ -174,15 +175,17 @@ async function respondToOffer({ offerId, providerWhatsapp, decision }) {
         [offer.provider_id, requestId]
       );
       await conn.commit();
-      return { accepted: true, requestId, providerId: offer.provider_id };
+      return { accepted: true, requestId, providerId: offer.provider_id, customerWhatsapp: request.customer_whatsapp };
     }
 
+    const [customerRows] = await conn.execute("SELECT customer_whatsapp FROM service_requests WHERE id=?", [requestId]);
+    const requestCustomerWhatsapp = customerRows[0]?.customer_whatsapp;
     await conn.execute(
-      "UPDATE request_offers SET status='rejected',responded_at=NOW() WHERE id=?",
+      "UPDATE request_offers SET status='rejected',responded_at=NOW() WHERE id=?,
       [offerId]
     );
     await conn.commit();
-    return { accepted: false, rejected: true, requestId };
+    return { accepted: false, rejected: true, requestId, customerWhatsapp: requestCustomerWhatsapp };
   } catch (error) {
     await conn.rollback();
     throw error;
