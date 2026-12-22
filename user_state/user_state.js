@@ -3,8 +3,9 @@ const user_state_0 = () => {
 };
 
 const user_state_1 = (user_fullname) => {
-    return `¡Hola ${user_fullname}!\n\n¿Tu viaje es?\n1 - Dentro de Sincelejo\n2 - Fuera de Sincelejo`;
+    return `¡Hola ${user_fullname}!\n\n¿Cómo deseas viajar?\n1 - Moto (opción principal)\n2 - Carro`;
 };
+const user_state_15 = () => "¿Tu viaje es?\n1 - Dentro de Sincelejo\n2 - Fuera de Sincelejo";
 
 const user_state_2 = () => "¿En qué horario viajarás?\n1 - Día\n2 - Noche";
 const user_state_3 = () => "¿Qué tipo de viaje necesitas?\n1 - Solo ida\n2 - Ida y regreso";
@@ -24,6 +25,6 @@ const user_state_13 = () => "¿Qué tipo de viaje necesitas?\n1 - Solo ida\n2 - 
 module.exports = {
     user_state_0, user_state_1, user_state_2, user_state_3, user_state_4,
     user_state_5, user_state_6, user_state_7, user_state_8, user_state_9,
-    user_state_10, user_state_11, user_stop, user_state_12, user_state_13,
+    user_state_10, user_state_11, user_stop, user_state_12, user_state_13, user_state_15,
     user_menu
 };
