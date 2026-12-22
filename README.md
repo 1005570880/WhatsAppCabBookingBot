@@ -70,7 +70,13 @@ npm install
 
 ### Configurar variables de entorno
 
-Crear un archivo local `.env` con los parámetros que consume la aplicación. Entre ellos están:
+Copiar la plantilla y editar la contraseña:
+
+```bash
+cp .env.example .env
+```
+
+El archivo `.env` se mantiene fuera de Git. Para Docker Compose, define una contraseña segura en `MYSQL_ROOT_PASSWORD`. La aplicación utiliza estos parámetros:
 
 - `DB_HOST`
 - `DB_USERNAME`
