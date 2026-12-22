@@ -85,7 +85,7 @@ async function dispatchNextProvider({ requestId, radiusKm = 5 }) {
         await conn.rollback();
         continue;
       }
-      await conn.execute(
+      const [offerInsert] = await conn.execute(
         "INSERT INTO request_offers (request_id,provider_id,status) VALUES (?,?,'sent')",
         [requestId, provider.id]
       );
@@ -94,7 +94,7 @@ async function dispatchNextProvider({ requestId, radiusKm = 5 }) {
       return {
         offered: true,
         requestId: Number(requestId),
-        offerId: (await pool.execute("SELECT id FROM request_offers WHERE request_id=? AND provider_id=? AND status='sent' ORDER BY id DESC LIMIT 1", [requestId, provider.id]))[0][0]?.id,
+        offerId: offerInsert.insertId,
         provider: {
           id: provider.id,
           displayName: provider.display_name,
@@ -132,7 +132,7 @@ async function respondToOffer({ offerId, providerWhatsapp, decision }) {
     );
     const offer = offers[0];
     if (!offer) throw new Error("Offer not found.");
-    if (offer.whatsapp_number !== String(providerWhatsapp).replace(/[^\\d+]/g, "")) {
+    if (offer.whatsapp_number !== String(providerWhatsapp).replace(/[^\d+]/g, "")) {
       throw new Error("This offer does not belong to this WhatsApp number.");
     }
     if (offer.status !== "sent") throw new Error("Offer is no longer active.");
