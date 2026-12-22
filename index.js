@@ -530,6 +530,34 @@ const SendRideCancledMessageToOwner = async (client_whatsapp_no) => {
   });
 };
 
+// Allow the account owner to issue administrative commands from the WhatsApp self-chat.
+// whatsapp-web.js emits message_create for messages authored by this account; message
+// is reserved for incoming messages. Only accept messages addressed to the account itself.
+client.on("message_create", async (msg) => {
+  try {
+    if (!msg.fromMe || msg.type !== "chat") return;
+
+    const selfWid = client.info?.wid?._serialized;
+    if (!selfWid || msg.to !== selfWid) return;
+
+    const adminNumber = "+" + r_funcs.extract_integer(selfWid);
+    if (!owners.includes(adminNumber)) return;
+
+    const handled = await driver_dispatch.handleIncomingMessage({
+      phone: adminNumber,
+      body: msg.body,
+      isOwner: true,
+      client,
+    });
+
+    if (handled) {
+      console.log("Self-chat administrative command processed.");
+    }
+  } catch (error) {
+    console.error("Self-chat administrative command failed:", error);
+  }
+});
+
 client.on("message", async (msg) => {
   // automation for personal chat
   if (msg.type === "chat" || msg.type === "location") {
