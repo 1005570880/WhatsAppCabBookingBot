@@ -147,8 +147,10 @@ const fetch_confimed_client_ride = async (user_whatsapp_no) => {
 };
 
 const fetch_not_confirmed_rides = async () => {
+  // Only unconfirmed drafts expire automatically. Confirmed rides must never
+  // be marked completed merely because one hour has elapsed since registration.
   const [rows] = await connection.execute(
-    'SELECT * FROM user_ride WHERE ride_status = 1 or ride_status = 2'
+    'SELECT * FROM user_ride WHERE ride_status = 1'
   );
   return rows;
 };
