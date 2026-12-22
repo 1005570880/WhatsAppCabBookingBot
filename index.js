@@ -344,6 +344,15 @@ client.on(
         }
       }
     });
+
+    // Reassign offers that a driver has not answered within 60 seconds.
+    cron.schedule("*/1 * * * *", async () => {
+      try {
+        await driver_dispatch.processExpiredOffers(client);
+      } catch (error) {
+        console.error("Driver offer expiry processing failed:", error);
+      }
+    });
   },
   (error) => {
     console.log(error);
@@ -591,6 +600,7 @@ client.on("message", async (msg) => {
           if (ride_data.length > 0) {
             if (ride_data[0].ride_status == 2) {
               await user_ride_db.set_ride_completed(`+${customer_number}`);
+              await driver_dispatch.releaseDriverAfterCompletion(`+${customer_number}`, client);
               let customer_number_format = `${r_funcs.extract_integer(
                 customer_number
               )}@c.us`;
