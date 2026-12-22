@@ -734,50 +734,26 @@ client.on("message", async (msg) => {
           } else if (msg.body.toLowerCase() == "menu") {
             client.sendMessage(msg.from, user_state.user_menu());
           } else if (msg.body == 11) {
-            let ride_data = await user_ride_db.get_user_ride_confirmed(
-              user_whatsapp_no
-            );
-            if (ride_data.length > 0) {
-              let dn = null;
-              if (ride_data[0].day_or_night == null) {
-                dn = "NA";
-              } else if (ride_data[0].day_or_night == 1) {
-                dn = "Day";
-              } else {
-                dn = "Night";
+            const rideData = await user_ride_db.get_user_ride_confirmed(user_whatsapp_no);
+            if (rideData.length > 0) {
+              const ride = rideData[0];
+              const pickupText = await ed.decode_ed(ride.pickup_location || "");
+              const destinationText = await ed.decode_ed(ride.drop_location || "");
+              const assignment = await driver_dispatch.getAssignedDriver(ride.r_id);
+              const statusLabels = {
+                searching: "Buscando conductor",
+                offered: "Contactando conductor",
+                unmatched: "Aún no hay conductor disponible",
+                assigned: "Conductor asignado",
+              };
+              let statusText = statusLabels[assignment?.dispatch_status] || "Solicitud confirmada";
+              let details = `*Estado de tu viaje*\nEstado: ${statusText}\nVehículo: ${ride.vehicle_type === "carro" ? "Carro" : "Moto"}\nRecogida: ${pickupText}\nDestino: ${destinationText}`;
+              if (assignment?.assigned_driver_id) {
+                details += `\n\n*Conductor*\nNombre: ${assignment.driver_name}\nPlaca: ${assignment.driver_plate}\nWhatsApp: ${assignment.driver_whatsapp}`;
               }
-
-              let local_or_outstation = null;
-              if (ride_data[0].local_or_outstation == 1) {
-                local_or_outstation = "Local";
-              } else {
-                local_or_outstation = "Outstation";
-              }
-
-              let oneway_or_return = null;
-              if (ride_data[0].oneway_or_return == 1) {
-                oneway_or_return = "Oneway";
-              } else {
-                oneway_or_return = "Return";
-              }
-
-              let date_time =
-                String(
-                  moment.utc(ride_data[0].ride_date).format("DD/MM/YYYY")
-                ) +
-                " " +
-                ride_data[0].ride_time;
-
-              let booked_ride__data_msg = `Vehicle: ${ride_data[0].vehicle_type || "moto"}\n${
-                user_data.user_fullname
-              } \nPick Up Address: ${await ed.decode_ed(
-                ride_data[0].pickup_location
-              )} \nDrop Address: ${await ed.decode_ed(
-                ride_data[0].drop_location
-              )} \n${dn} ${date_time} \n${local_or_outstation} : ${oneway_or_return}  `;
-              client.sendMessage(msg.from, booked_ride__data_msg);
+              await client.sendMessage(msg.from, details);
             } else {
-              client.sendMessage(msg.from, "No Ride Found!");
+              await client.sendMessage(msg.from, "No tienes un viaje activo.");
             }
           } else if (msg.body == 12) {
             let ride_data = await user_ride_db.get_user_ride(user_whatsapp_no);
@@ -825,8 +801,8 @@ client.on("message", async (msg) => {
                 user_whatsapp_no,
                 msg.body == "1" ? "moto" : "carro"
               );
-              await user_db.updateUserState(user_whatsapp_no, 15);
-              await client.sendMessage(msg.from, user_state.user_state_15());
+              await user_db.updateUserState(user_whatsapp_no, 5);
+              await client.sendMessage(msg.from, user_state.user_state_5());
             } else {
               await client.sendMessage(msg.from, "Responde 1 para moto o 2 para carro.");
             }
@@ -893,19 +869,32 @@ client.on("message", async (msg) => {
               client.sendMessage(msg.from, "Please Choose Valid Option");
             }
           } else if (user_data.user_state == 5) {
-            await user_ride_db.set_ride_pickup_location(
-              user_whatsapp_no,
-              msg.body
-            );
+            const pickup = msg.type === "location" && msg.location
+              ? `Ubicación GPS: ${msg.location.latitude}, ${msg.location.longitude}`
+              : String(msg.body || "").trim();
+            if (!pickup) {
+              await client.sendMessage(msg.from, "Envía una dirección o comparte tu ubicación para continuar.");
+              return;
+            }
+            await user_ride_db.set_ride_pickup_location(user_whatsapp_no, pickup);
             await user_db.updateUserState(user_whatsapp_no, 6);
-            client.sendMessage(msg.from, user_state.user_state_6());
+            await client.sendMessage(msg.from, user_state.user_state_6());
           } else if (user_data.user_state == 6) {
-            await user_ride_db.set_ride_drop_location(
-              user_whatsapp_no,
-              msg.body
+            const destination = String(msg.body || "").trim();
+            if (!destination) {
+              await client.sendMessage(msg.from, "Escribe el destino para continuar.");
+              return;
+            }
+            await user_ride_db.set_ride_drop_location(user_whatsapp_no, destination);
+            const draft = await user_ride_db.get_user_ride(user_whatsapp_no);
+            const pickupText = await ed.decode_ed(draft[0].pickup_location);
+            const destinationText = await ed.decode_ed(draft[0].drop_location);
+            const vehicleLabel = draft[0].vehicle_type === "carro" ? "Carro" : "Moto";
+            await user_db.updateUserState(user_whatsapp_no, 9);
+            await client.sendMessage(
+              msg.from,
+              `*Resumen de tu solicitud*\nVehículo: ${vehicleLabel}\nRecogida: ${pickupText}\nDestino: ${destinationText}\n\n${user_state.user_state_9()}`
             );
-            await user_db.updateUserState(user_whatsapp_no, 7);
-            client.sendMessage(msg.from, user_state.user_state_7());
           } else if (user_data.user_state == 7) {
             if (moment(msg.body, "DD/MM/YYYY", true).isValid()) {
               let db_format_date = moment(msg.body, "DD/MM/YYYY").format(
@@ -985,23 +974,20 @@ client.on("message", async (msg) => {
               );
             }
           } else if (user_data.user_state == 9) {
-            if (msg.body == 1 || msg.body == 2) {
-              if (msg.body == 1) {
-                await user_ride_db.set_ride_confirm_booking(user_whatsapp_no);
-                await client.sendMessage(
-                  msg.from,
-                  user_state.user_state_10(user_data.user_fullname)
-                );
-                await SendRideConfirmedMessageToOwner(user_data.user_whatsapp_no);
-                await driver_dispatch.dispatchLatestRide(user_whatsapp_no, client);
-              } else {
-                await user_db.updateUserState(user_whatsapp_no, 10);
-                client.sendMessage(msg.from, user_state.user_state_11());
-              }
+            if (msg.body == "1") {
+              await user_ride_db.set_ride_confirm_booking(user_whatsapp_no);
+              await user_db.updateUserState(user_whatsapp_no, 14);
+              await client.sendMessage(msg.from, user_state.user_state_10(user_data.user_fullname));
+              await client.sendMessage(msg.from, user_state.user_menu());
+              await SendRideConfirmedMessageToOwner(user_data.user_whatsapp_no);
+              await driver_dispatch.dispatchLatestRide(user_whatsapp_no, client);
+            } else if (msg.body == "2" || String(msg.body || "").toLowerCase() === "cancel") {
+              await user_ride_db.cancle_ride_booking(user_whatsapp_no);
+              await driver_dispatch.cancelLatestRide(user_whatsapp_no, client);
+              await user_db.updateUserState(user_whatsapp_no, 1);
+              await client.sendMessage(msg.from, "Solicitud cancelada. Cuando necesites transporte, escribe *hola*.");
             } else {
-              if (msg.body.toLowerCase() != "cancel") {
-                client.sendMessage(msg.from, "Please Choose Valid Option");
-              }
+              await client.sendMessage(msg.from, "Responde 1 para confirmar o 2 para cancelar.");
             }
           } else if (user_data.user_state == 10) {
             if (
