@@ -46,6 +46,18 @@ async function handleMessage(msg, client) {
   const body = String(msg.body || "").trim();
   const lower = body.toLowerCase();
 
+  if (["prestador","quiero trabajar","trabajar","registrarme como prestador"].includes(lower)) {
+    const existing = await localServices.getProviderByWhatsapp(number);
+    if (existing) {
+      await send(client, number, "Ya existe un registro con este WhatsApp. Estado: " + existing.status + ".");
+      return true;
+    }
+    const categories = await localServices.listCategories();
+    sessions.set(number, { role:"provider", step:"provider_name", categories });
+    await send(client, number, "¡Bienvenido al registro de prestadores de Conecta Sincelejo!\n\nEscribe tu nombre o nombre comercial.");
+    return true;
+  }
+
   const offerMatch = lower.match(/^(aceptar|rechazar)\s+(\d+)$/);
   if (offerMatch) {
     try {
@@ -85,6 +97,40 @@ async function handleMessage(msg, client) {
     return true;
   }
 
+  if (session.role === "provider") {
+    if (session.step === "provider_name") {
+      if (body.length < 3 || body.length > 120) { await send(client, number, "Escribe un nombre válido (3 a 120 caracteres)."); return true; }
+      session.displayName = body; session.step = "provider_category";
+      const options = session.categories.map((c,i) => (i+1) + ". " + c.name).join("\n");
+      await send(client, number, "¿Qué servicio ofrecerás? Responde con el número:\n" + options); return true;
+    }
+    if (session.step === "provider_category") {
+      const category = session.categories[Number(body)-1];
+      if (!category) { await send(client, number, "Selecciona un número válido entre 1 y " + session.categories.length + "."); return true; }
+      session.categoryId = category.id; session.categoryName = category.name; session.step = "provider_description";
+      await send(client, number, "Describe tu experiencia, alcance del servicio y capacidades (máximo 1.000 caracteres)."); return true;
+    }
+    if (session.step === "provider_description") {
+      if (body.length < 10 || body.length > 1000) { await send(client, number, "La descripción debe tener entre 10 y 1.000 caracteres."); return true; }
+      session.description = body; session.step = "provider_location";
+      await send(client, number, "Comparte tu ubicación de trabajo desde WhatsApp: clip 📎 → Ubicación → Enviar ubicación."); return true;
+    }
+    if (session.step === "provider_location") {
+      if (!msg.location || !Number.isFinite(Number(msg.location.latitude)) || !Number.isFinite(Number(msg.location.longitude))) { await send(client, number, "Necesitamos una ubicación GPS válida. Compártela usando la opción Ubicación de WhatsApp."); return true; }
+      session.latitude = Number(msg.location.latitude); session.longitude = Number(msg.location.longitude); session.step = "provider_terms";
+      await send(client, number, "Confirma que la información es veraz, que solo ofrecerás servicios lícitos para los que estás capacitado y que autorizas el tratamiento de tus datos para gestionar el registro. Responde ACEPTO o CANCELAR."); return true;
+    }
+    if (session.step === "provider_terms") {
+      if (lower !== "acepto") { await send(client, number, "Responde ACEPTO para confirmar o CANCELAR para salir."); return true; }
+      try {
+        const registered = await localServices.registerProvider({ whatsappNumber:number, displayName:session.displayName, categoryId:session.categoryId, description:session.description });
+        if (!registered.alreadyRegistered) await localServices.updateProviderLocation({whatsappNumber:number,latitude:session.latitude,longitude:session.longitude});
+        sessions.delete(number);
+        await send(client, number, registered.alreadyRegistered ? "Ya existe un registro asociado a este WhatsApp. Estado actual: " + registered.status + "." : "Registro recibido #" + registered.id + ". Estado: PENDIENTE DE VERIFICACIÓN. No recibirás solicitudes ni aparecerás como prestador activo hasta superar las validaciones. La activación automática requiere integrar un proveedor legítimo de verificación de identidad y, cuando aplique, de habilitaciones.");
+      } catch (error) { console.error("Conecta Sincelejo provider onboarding error:", error); await send(client, number, "No pudimos completar el registro. Intenta más tarde."); }
+      return true;
+    }
+  }
   if (session.step === "category") {
     const choice = Number(body);
     const category = session.categories.find(c=>c.number===choice);
