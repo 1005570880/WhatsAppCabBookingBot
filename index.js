@@ -4,6 +4,7 @@ const axios = require("axios").default;
 const user_db = require("./ORM/user/user_orm");
 const user_ride_db = require("./ORM/user/user_ride_orm");
 const driver_dispatch = require("./services/driver_dispatch");
+const qrDashboard = require("./services/qr_dashboard");
 const owner_db = require("./ORM/owner/owner_orm");
 const rate_card_db = require("./ORM/rate_card/rate_card");
 // const wish_user = require('./wish/wish');
@@ -290,14 +291,21 @@ client.on("auth_failure", (msg) => {
 client.on(
   "qr",
   async (qr) => {
-    // Generate and scan this code with your phone
-    console.log("QR RECEIVED", qr);
-    await qrcode.generate(qr, { small: true });
+    // Keep the WhatsApp pairing code in memory only; never persist or log its raw value.
+    console.log("WhatsApp pairing QR received.");
+    qrDashboard.setQr(qr);
+    qrcode.generate(qr, { small: true });
   },
   (error) => {
     console.log(error);
   }
 );
+
+client.on("ready", () => {
+  qrDashboard.setReady();
+});
+
+qrDashboard.start();
 
 client.on(
   "ready",
