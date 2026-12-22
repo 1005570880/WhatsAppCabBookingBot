@@ -181,7 +181,7 @@ async function respondToOffer({ offerId, providerWhatsapp, decision }) {
     const [customerRows] = await conn.execute("SELECT customer_whatsapp FROM service_requests WHERE id=?", [requestId]);
     const requestCustomerWhatsapp = customerRows[0]?.customer_whatsapp;
     await conn.execute(
-      "UPDATE request_offers SET status='rejected',responded_at=NOW() WHERE id=?,
+      "UPDATE request_offers SET status='rejected',responded_at=NOW() WHERE id=?",
       [offerId]
     );
     await conn.commit();
