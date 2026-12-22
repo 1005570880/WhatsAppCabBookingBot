@@ -23,6 +23,8 @@ Conecta Sincelejo es un proyecto en desarrollo cuyo único objeto es facilitar l
 
 El objetivo operativo es que la plataforma gestione las tareas ordinarias automáticamente, sin que el propietario tenga que intervenir en cada reserva. La automatización no sustituye la habilitación, autorización, vinculación ni demás requisitos que exija la normativa de transporte aplicable.
 
+Antes de usar los comandos administrativos, configura `ADMIN_WHATSAPP_NUMBERS` en el archivo local `.env` con el indicativo internacional y sin signos (Colombia: `57` + número), separados por comas. El administrador puede consultar solicitudes con `conductores pendientes`. Mantén este número fuera del repositorio público.
+
 ## Registro y asignación de conductores
 
 El prototipo incorpora un flujo inicial de registro y despacho:
