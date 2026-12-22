@@ -787,7 +787,7 @@ client.on("message", async (msg) => {
           else if (user_data.user_state == 0) {
             let name = r_funcs.titleCase(msg.body.trim());
 
-            if (/^[A-Za-z\s]+$/.test(name) && name.length > 2) {
+            if (/^[\p{L}\s'-]+$/u.test(name) && name.length > 2) {
               await user_db.updateUserName(user_whatsapp_no, msg.body);
               await user_db.updateUserState(user_whatsapp_no, 1);
               client.sendMessage(msg.from, user_state.user_state_1(msg.body));
