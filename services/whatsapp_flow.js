@@ -176,9 +176,9 @@ async function handleMessage(msg, client) {
       const offer = await dispatch.dispatchNextProvider({requestId});
       if (offer.offered) {
         await send(client, offer.provider.whatsappNumber,
-          "📩 Nueva solicitud #" + requestId + "\\nServicio: " + session.categoryName +
-          "\\nDetalle: " + session.description + "\\nDistancia aproximada: " +
-          offer.provider.distanceKm.toFixed(1) + " km\\nResponde *ACEPTAR " + offer.offerId +
+          "📩 Nueva solicitud #" + requestId + "\nServicio: " + session.categoryName +
+          "\nDetalle: " + session.description + "\nDistancia aproximada: " +
+          offer.provider.distanceKm.toFixed(1) + " km\nResponde *ACEPTAR " + offer.offerId +
           "* o *RECHAZAR " + offer.offerId + "*. Tienes 3 minutos.");
       } else {
         await send(client, number, "No encontramos prestadores activos y disponibles cerca. Tu solicitud quedó registrada; el sistema volverá a intentar cuando haya disponibilidad.");
