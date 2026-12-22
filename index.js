@@ -17,6 +17,7 @@ const { format } = require("mysql2/promise");
 const admin_state = require("./admin_state/admin_state");
 const localServices = require("./services/local_services");
 const dispatch = require("./services/dispatch");
+const localBot = require("./services/whatsapp_flow");
 const fs = require("fs");
 const readline = require("readline");
 const path = require("path");
@@ -537,6 +538,7 @@ client.on("message", async (msg) => {
   // automation for personal chat
   if (msg.type === "chat") {
     const message = msg.body.toLowerCase();
+    if (await localBot.handleMessage(msg, client)) return;
     let user_whatsapp_no = "+" + r_funcs.extract_integer(msg.from);
 
     owner_number = owners.indexOf(user_whatsapp_no);
