@@ -779,7 +779,8 @@ client.on("message", async (msg) => {
             if (ride_data.length > 0) {
               await SendRideCancledMessageToOwner(user_whatsapp_no);
               await user_ride_db.cancle_ride_booking(user_whatsapp_no);
-              await driver_dispatch.cancelLatestRide(user_whatsapp_no, client);              await user_db.updateUserState(user_whatsapp_no, 1);
+              await driver_dispatch.cancelLatestRide(user_whatsapp_no, client);
+              await user_db.updateUserState(user_whatsapp_no, 1);
 
               if (
                 ride_data[0].ride_status == 1 ||
@@ -1020,7 +1021,8 @@ client.on("message", async (msg) => {
                 );
               } else if (msg.body == 4) {
                 await user_ride_db.cancle_ride_booking(user_whatsapp_no);
-              await driver_dispatch.cancelLatestRide(user_whatsapp_no, client);                await user_db.updateUserState(user_whatsapp_no, 1);
+              await driver_dispatch.cancelLatestRide(user_whatsapp_no, client);
+                await user_db.updateUserState(user_whatsapp_no, 1);
                 client.sendMessage(msg.from, "Restarted!");
                 client.sendMessage(
                   msg.from,
