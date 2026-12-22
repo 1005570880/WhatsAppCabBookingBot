@@ -261,7 +261,7 @@ const respondToOffer = async (phone, offerId, accept, client) => {
     }
     await conn.commit();
     if (accept) {
-      await client.sendMessage(jidFor(phone), "Servicio asignado. Gracias por aceptar.");
+      await client.sendMessage(jidFor(phone), `Servicio #${rideId} asignado. Al terminar el viaje, responde *FINALIZADO ${rideId}* para cerrar el servicio y activar tu disponibilidad.`);
       await client.sendMessage(jidFor(customerPhone), `¡Conductor asignado!\nNombre: ${offer.full_name}\nVehículo: ${offer.vehicle_type}\nPlaca: ${offer.vehicle_plate}\nContacto del conductor: ${offer.whatsapp_no}\nCoordina directamente la recogida.`);
     } else {
       await client.sendMessage(jidFor(phone), "Oferta rechazada. Buscaremos otro conductor.");
