@@ -58,6 +58,43 @@ async function handleMessage(msg, client) {
     return true;
   }
 
+  if (["estado","mi estado"].includes(lower)) {
+    const provider = await localServices.getProviderByWhatsapp(number);
+    if (!provider) {
+      await send(client, number, "No tienes un registro de prestador. Escribe PRESTADOR para registrarte o HOLA para solicitar un servicio.");
+    } else {
+      await send(client, number, "Tu registro: " + provider.status.toUpperCase() + ". Disponibilidad: " + provider.availability.toUpperCase() + (provider.status === "pending" ? ". Tu cuenta aún está pendiente de verificación." : "."));
+    }
+    return true;
+  }
+
+  if (["disponible","activar disponibilidad","fuera de servicio","no disponible"].includes(lower)) {
+    const provider = await localServices.getProviderByWhatsapp(number);
+    if (!provider) {
+      await send(client, number, "No encontramos un registro de prestador. Escribe PRESTADOR para comenzar.");
+    } else if (provider.status !== "active") {
+      await send(client, number, "Tu registro está " + provider.status.toUpperCase() + ". Solo los prestadores verificados pueden activar su disponibilidad.");
+    } else {
+      const availability = ["disponible","activar disponibilidad"].includes(lower) ? "available" : "offline";
+      const updated = await localServices.setProviderAvailability({whatsappNumber:number,availability});
+      await send(client, number, updated ? (availability === "available" ? "Ahora figuras como DISPONIBLE para recibir solicitudes." : "Quedaste FUERA DE SERVICIO. No recibirás nuevas solicitudes.") : "No pudimos actualizar tu disponibilidad. Intenta nuevamente.");
+    }
+    return true;
+  }
+
+  if (lower === "ubicacion") {
+    const provider = await localServices.getProviderByWhatsapp(number);
+    if (!provider || provider.status !== "active") {
+      await send(client, number, "La actualización de ubicación está disponible para prestadores verificados.");
+    } else if (!msg.location) {
+      await send(client, number, "Comparte tu ubicación GPS usando clip 📎 → Ubicación → Enviar ubicación.");
+    } else {
+      const updated = await localServices.updateProviderLocation({whatsappNumber:number,latitude:msg.location.latitude,longitude:msg.location.longitude});
+      await send(client, number, updated ? "Ubicación actualizada." : "No pudimos actualizar tu ubicación.");
+    }
+    return true;
+  }
+
   const offerMatch = lower.match(/^(aceptar|rechazar)\s+(\d+)$/);
   if (offerMatch) {
     try {
