@@ -94,6 +94,28 @@ npm run start
 
 Al iniciar, el programa puede mostrar un código QR en la terminal para vincular WhatsApp. Escanearlo únicamente con la cuenta de prueba destinada a este proyecto.
 
+## Módulo inicial de servicios locales
+
+Se agregó una migración aditiva en `database/migrations/001_local_services.sql`. Crea tablas para categorías, prestadores, solicitudes y ofertas, sin alterar las tablas heredadas de reservas.
+
+Para aplicarla manualmente después de crear la base de datos:
+
+```bash
+mysql -h 127.0.0.1 -u root -p conecta_sincelejo < database/migrations/001_local_services.sql
+```
+
+El módulo `services/local_services.js` expone operaciones de base de datos para:
+- Consultar categorías activas.
+- Registrar prestadores (quedan pendientes de aprobación).
+- Cambiar disponibilidad de prestadores activos.
+- Actualizar coordenadas de prestadores activos.
+- Crear solicitudes de servicios.
+- Buscar prestadores activos y disponibles por proximidad, usando ubicaciones actualizadas en los últimos 15 minutos.
+
+La búsqueda por proximidad devuelve candidatos; no envía mensajes ni asigna automáticamente solicitudes. La aceptación, expiración de ofertas, concurrencia y notificaciones deben implementarse y probarse antes de un piloto.
+
+Para integrarlo en otros módulos, el pool de MySQL se configura durante el arranque mediante `localServices.configure(pool)`.
+
 ## Seguridad y datos
 
 - Utilizar datos ficticios durante el desarrollo.
@@ -110,8 +132,8 @@ Este repositorio es una adaptación del proyecto **WhatsApp Cab Booking Bot**, o
 
 - [ ] Auditar y estabilizar la ejecución del proyecto heredado.
 - [ ] Adaptar los textos y estados al catálogo de servicios locales.
-- [ ] Diseñar el registro de prestadores.
-- [ ] Incorporar ubicación y disponibilidad.
+- [x] Diseñar el esquema y las operaciones básicas de registro de prestadores.
+- [x] Incorporar campos y operaciones básicas de ubicación y disponibilidad.
 - [ ] Implementar asignación y aceptación de solicitudes.
 - [ ] Revisar privacidad, seguridad y cumplimiento normativo antes de cualquier piloto.
 
