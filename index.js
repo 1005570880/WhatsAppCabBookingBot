@@ -340,7 +340,7 @@ client.on(
             )}@c.us`;
             await client.sendMessage(
               number_format,
-              "Your Ride is Completed By BookMyDriver"
+              "Tu solicitud pendiente venció por falta de confirmación. Escribe hola para iniciar una nueva solicitud."
             );
           } catch (error) {
             console.error(
