@@ -169,14 +169,6 @@ const main = async () => {
 
 const migrateDatabase = async (pool) => {
   try {
-    // Ensure the vehicle type column exists on both new and existing databases.
-    const [vehicleColumn] = await pool.query(
-      "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user_ride' AND COLUMN_NAME = 'vehicle_type'"
-    );
-    if (vehicleColumn.length === 0) {
-      await pool.query("ALTER TABLE user_ride ADD COLUMN vehicle_type VARCHAR(10) NOT NULL DEFAULT 'moto'");
-    }
-
     // Check if any tables exist
     const [rows] = await pool.query("SHOW TABLES;");
 
@@ -192,6 +184,14 @@ const migrateDatabase = async (pool) => {
       console.log("Migration completed successfully!");
     } else {
       console.log("Database already migrated.");
+    }
+
+    const [vehicleColumn] = await pool.query(
+      "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user_ride' AND COLUMN_NAME = 'vehicle_type'"
+    );
+    if (vehicleColumn.length === 0) {
+      await pool.query("ALTER TABLE user_ride ADD COLUMN vehicle_type VARCHAR(10) NOT NULL DEFAULT 'moto'");
+      console.log("Vehicle type column added.");
     }
   } catch (e) {
     console.error("Migration failed:", e);
