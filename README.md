@@ -122,7 +122,13 @@ El módulo `services/whatsapp_flow.js` incorpora un primer flujo de conversació
 
 Durante el arranque, el pool se configura mediante `localServices.configure(pool)` y `dispatch.configure(pool)`. El módulo de despacho expone `dispatchNextProvider({ requestId, radiusKm })` y `respondToOffer({ offerId, providerWhatsapp, decision })`.
 
-## Principio de automatización\n\nConecta Sincelejo se diseña para que el propietario no tenga que intervenir en la operación diaria. El alta de prestadores, validación de requisitos, activación, asignación, notificaciones, seguimiento, pagos (si se habilitan), calificaciones, cancelaciones y medidas ante incumplimientos deben ejecutarse mediante reglas y procesos automáticos. No se plantea un panel que dependa de aprobaciones manuales del propietario.\n\nLa automatización no debe equivaler a aceptar información no verificada: las comprobaciones de identidad, documentos, antecedentes o habilitaciones que requieran fuentes externas necesitarán proveedores de verificación e integraciones legítimas. Los casos que no superen las reglas automáticas deben quedar bloqueados o suspendidos y recibir instrucciones automáticas; las incidencias excepcionales podrán escalarse a un canal de soporte sin exigir intervención operativa del propietario.\n\n## Seguridad y datos
+## Principio de automatización
+
+Conecta Sincelejo se diseña para que el propietario no tenga que intervenir en la operación diaria. El alta de prestadores, validación de requisitos, activación, asignación, notificaciones, seguimiento, pagos (si se habilitan), calificaciones, cancelaciones y medidas ante incumplimientos deben ejecutarse mediante reglas y procesos automáticos. No se plantea un panel que dependa de aprobaciones manuales del propietario.
+
+La automatización no debe equivaler a aceptar información no verificada: las comprobaciones de identidad, documentos, antecedentes o habilitaciones que requieran fuentes externas necesitarán proveedores de verificación e integraciones legítimas. Los casos que no superen las reglas automáticas deben quedar bloqueados o suspendidos y recibir instrucciones automáticas; las incidencias excepcionales podrán escalarse a un canal de soporte sin exigir intervención operativa del propietario.
+
+## Seguridad y datos
 
 - Utilizar datos ficticios durante el desarrollo.
 - No almacenar información personal innecesaria.
@@ -136,7 +142,11 @@ Este repositorio es una adaptación del proyecto **WhatsApp Cab Booking Bot**, o
 
 ## Próximos hitos
 
-- [ ] Auditar y estabilizar la ejecución del proyecto heredado.\n- [ ] Automatizar el onboarding y la validación de prestadores sin aprobaciones manuales.\n- [ ] Persistir los estados conversacionales en MySQL y recuperar sesiones tras reinicios.\n- [ ] Automatizar expiraciones, reintentos de asignación, recordatorios y cierre de solicitudes.\n- [ ] Implementar monitoreo, alertas y recuperación automática ante fallos.
+- [ ] Auditar y estabilizar la ejecución del proyecto heredado.
+- [ ] Automatizar el onboarding y la validación de prestadores sin aprobaciones manuales.
+- [ ] Persistir los estados conversacionales en MySQL y recuperar sesiones tras reinicios.
+- [ ] Automatizar expiraciones, reintentos de asignación, recordatorios y cierre de solicitudes.
+- [ ] Implementar monitoreo, alertas y recuperación automática ante fallos.
 - [x] Incorporar un primer flujo conversacional de solicitudes por WhatsApp (pendiente de pruebas reales).
 - [x] Diseñar el esquema y las operaciones básicas de registro de prestadores.
 - [x] Incorporar campos y operaciones básicas de ubicación y disponibilidad.
