@@ -4,7 +4,7 @@
 
 La idea es construir una herramienta sencilla que conecte a personas que necesitan un servicio con prestadores disponibles, con procesos claros de solicitud, confirmación y seguimiento.
 
-> **Estado del proyecto:** prototipo en adaptación. El código heredado permite gestionar solicitudes de reserva y confirmaciones por WhatsApp; la geolocalización, el registro autónomo de prestadores y la asignación automática todavía deben desarrollarse y probarse.
+> **Estado del proyecto:** prototipo en desarrollo. Se incorporaron módulos iniciales de servicios locales, despacho y conversación por WhatsApp. La operación integral, las validaciones automáticas, la persistencia de sesiones y las pruebas de integración siguen pendientes.
 
 ## Alcance inicial
 
@@ -24,9 +24,9 @@ La publicación de servicios y cualquier modalidad de transporte de pasajeros de
 2. **Registro de prestadores:** crear perfiles, categorías y estados de disponibilidad.
 3. **Ubicación:** permitir que el usuario comparta su ubicación cuando sea pertinente y con su consentimiento.
 4. **Asignación:** desarrollar reglas para seleccionar prestadores disponibles, evitando asignaciones duplicadas.
-5. **Gestión:** incorporar herramientas para confirmar, cancelar y cerrar solicitudes.
+5. **Operación autónoma:** automatizar confirmaciones, cancelaciones, seguimiento, cierre, reputación y gestión de incidencias, sin que el propietario tenga que intervenir en las operaciones ordinarias.
 
-El esquema y las operaciones de datos iniciales están incorporados. El motor de ofertas transaccionales también está implementado como módulo, pero todavía no está conectado al flujo conversacional ni ha sido probado contra una instancia MySQL.
+El esquema y las operaciones de datos iniciales están incorporados. El motor de ofertas transaccionales y un primer flujo conversacional están conectados en el código, pero todavía no han sido probados contra una instancia MySQL ni mediante una sesión real de WhatsApp.
 
 ## Base tecnológica heredada
 
@@ -106,7 +106,7 @@ mysql -h 127.0.0.1 -u root -p conecta_sincelejo < database/migrations/001_local_
 
 El módulo `services/local_services.js` expone operaciones de base de datos para:
 - Consultar categorías activas.
-- Registrar prestadores (quedan pendientes de aprobación).
+- Registrar prestadores (el esquema actual los deja pendientes; el siguiente desarrollo debe sustituir la aprobación manual por validaciones automáticas y reglas de elegibilidad).
 - Cambiar disponibilidad de prestadores activos.
 - Actualizar coordenadas de prestadores activos.
 - Crear solicitudes de servicios.
@@ -122,7 +122,7 @@ El módulo `services/whatsapp_flow.js` incorpora un primer flujo de conversació
 
 Durante el arranque, el pool se configura mediante `localServices.configure(pool)` y `dispatch.configure(pool)`. El módulo de despacho expone `dispatchNextProvider({ requestId, radiusKm })` y `respondToOffer({ offerId, providerWhatsapp, decision })`.
 
-## Seguridad y datos
+## Principio de automatización\n\nConecta Sincelejo se diseña para que el propietario no tenga que intervenir en la operación diaria. El alta de prestadores, validación de requisitos, activación, asignación, notificaciones, seguimiento, pagos (si se habilitan), calificaciones, cancelaciones y medidas ante incumplimientos deben ejecutarse mediante reglas y procesos automáticos. No se plantea un panel que dependa de aprobaciones manuales del propietario.\n\nLa automatización no debe equivaler a aceptar información no verificada: las comprobaciones de identidad, documentos, antecedentes o habilitaciones que requieran fuentes externas necesitarán proveedores de verificación e integraciones legítimas. Los casos que no superen las reglas automáticas deben quedar bloqueados o suspendidos y recibir instrucciones automáticas; las incidencias excepcionales podrán escalarse a un canal de soporte sin exigir intervención operativa del propietario.\n\n## Seguridad y datos
 
 - Utilizar datos ficticios durante el desarrollo.
 - No almacenar información personal innecesaria.
@@ -136,7 +136,7 @@ Este repositorio es una adaptación del proyecto **WhatsApp Cab Booking Bot**, o
 
 ## Próximos hitos
 
-- [ ] Auditar y estabilizar la ejecución del proyecto heredado.
+- [ ] Auditar y estabilizar la ejecución del proyecto heredado.\n- [ ] Automatizar el onboarding y la validación de prestadores sin aprobaciones manuales.\n- [ ] Persistir los estados conversacionales en MySQL y recuperar sesiones tras reinicios.\n- [ ] Automatizar expiraciones, reintentos de asignación, recordatorios y cierre de solicitudes.\n- [ ] Implementar monitoreo, alertas y recuperación automática ante fallos.
 - [x] Incorporar un primer flujo conversacional de solicitudes por WhatsApp (pendiente de pruebas reales).
 - [x] Diseñar el esquema y las operaciones básicas de registro de prestadores.
 - [x] Incorporar campos y operaciones básicas de ubicación y disponibilidad.
