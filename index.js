@@ -194,6 +194,9 @@ const migrateDatabase = async (pool) => {
       await pool.query("ALTER TABLE user_ride ADD COLUMN vehicle_type VARCHAR(10) NOT NULL DEFAULT 'moto'");
       console.log("Vehicle type column added.");
     }
+
+    // Reset conversations left in the retired booking questionnaire.
+    await pool.query("UPDATE users SET user_state = 1 WHERE user_state IN (2, 3, 4, 7, 8, 10, 11, 12, 13, 15)");
   } catch (e) {
     console.error("Migration failed:", e);
   }
