@@ -22,7 +22,7 @@ const { exec } = require("child_process");
 // const { all } = require('bluebird');
 dotenv.config();
 
-const chat_init_msg = ["hi", "hello", "hey"];
+const chat_init_msg = ["hola", "buenas", "buenos dias", "buenas tardes", "buenas noches", "hi", "hello", "hey"];
 const owners = [];
 const owner_commands = ["show booking", "show bookings", "complete"];
 
