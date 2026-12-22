@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node --watch --env-file=.env index.js",
     "test": "npm run check",
-    "check": "node --check index.js"
+    "check": "node --check index.js && node --check services/local_services.js && node --check services/dispatch.js && node --check services/whatsapp_flow.js"
   },
   "keywords": [],
   "author": "",
