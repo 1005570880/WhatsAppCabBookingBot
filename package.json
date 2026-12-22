@@ -1,10 +1,10 @@
 {
-  "name": "whatsapp-automation",
+  "name": "conecta-sincelejo",
   "version": "1.0.0",
-  "description": "",
+  "description": "Plataforma en desarrollo para gestionar solicitudes de servicios locales por WhatsApp.",
   "main": "index.js",
   "engines": {
-    "node": "16.x"
+    "node": ">=20.6.0"
   },
   "scripts": {
     "start": "node --watch --env-file=.env index.js",
