@@ -445,62 +445,29 @@ const SendAllConfirmedBookingsToOwner = async (
 };
 
 const SendRideConfirmedMessageToOwner = async (client_whatsapp_no) => {
-  await user_db.isUserExists(client_whatsapp_no).then(async (result) => {
-    let user_data = result[0];
-    await owner_db.fetch_owners().then(async (data) => {
-      let ride_data = await user_ride_db.get_user_ride_confirmed(
-        client_whatsapp_no
-      );
+  const users = await user_db.isUserExists(client_whatsapp_no);
+  const rides = await user_ride_db.get_user_ride_confirmed(client_whatsapp_no);
+  if (!users.length || !rides.length) return;
 
-      if (ride_data.length == 0) {
-        return;
-      }
+  const ride = rides[0];
+  const pickup = await ed.decode_ed(ride.pickup_location || "");
+  const destination = await ed.decode_ed(ride.drop_location || "");
+  const message = [
+    "*Nueva solicitud confirmada — Conecta Sincelejo*",
+    `Modalidad: ${ride.vehicle_type === "carro" ? "Carro" : "Moto"}`,
+    `Pasajero: ${users[0].user_fullname}`,
+    `WhatsApp: ${users[0].user_whatsapp_no}`,
+    `Recogida: ${pickup}`,
+    `Destino: ${destination}`,
+    "El sistema inició la asignación automática."
+  ].join("\\n");
 
-      let dn = null;
-      if (ride_data[0].day_or_night == null) {
-        dn = "NA";
-      } else if (ride_data[0].day_or_night == 1) {
-        dn = "Day";
-      } else {
-        dn = "Night";
-      }
-
-      let local_or_outstation = null;
-      if (ride_data[0].local_or_outstation == 1) {
-        local_or_outstation = "Local";
-      } else {
-        local_or_outstation = "Outstation";
-      }
-
-      let oneway_or_return = null;
-      if (ride_data[0].oneway_or_return == 1) {
-        oneway_or_return = "Oneway";
-      } else {
-        oneway_or_return = "Return";
-      }
-      let date_time =
-        String(moment.utc(ride_data[0].ride_date).format("DD/MM/YYYY")) +
-        " " +
-        ride_data[0].ride_time;
-
-      for (user in data) {
-        let number_format = `${r_funcs.extract_integer(
-          data[user].owner_whatsapp_no
-        )}@c.us`;
-
-        let pickup_location_decoded = await ed.decode_ed(
-          ride_data[0].pickup_location
-        );
-
-        let drop_location_decoded = await ed.decode_ed(
-          ride_data[0].drop_location
-        );
-
-        let confirmed_msg = `Vehicle: ${ride_data[0].vehicle_type || "moto"}\nName: ${user_data.user_fullname} \nNumber: ${user_data.user_whatsapp_no} \nPick Up Address: ${pickup_location_decoded} \nDrop Address: ${drop_location_decoded} \n${dn} ${date_time} \n${local_or_outstation} : ${oneway_or_return} \n*Ride Confirmed!*  `;
-        await client.sendMessage(number_format, confirmed_msg);
-      }
-    });
-  });
+  for (const ownerNumber of owners) {
+    await client.sendMessage(
+      `${r_funcs.extract_integer(ownerNumber)}@c.us`,
+      message
+    );
+  }
 };
 
 const SendRideCancledMessageToOwner = async (client_whatsapp_no) => {
