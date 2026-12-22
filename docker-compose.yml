@@ -2,12 +2,14 @@ services:
   db_service:
     image: mysql:8.1.0
     environment:
-      MYSQL_ROOT_PASSWORD: ""
-      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
-      MYSQL_DATABASE: whatsapp_cab_bot
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD en .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-conecta_sincelejo}
     ports:
       - "3306:3306"
-    
+    volumes:
+      - mysql_data:/var/lib/mysql
+    restart: unless-stopped
+
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
     ports:
@@ -16,3 +18,7 @@ services:
       - db_service
     environment:
       PMA_HOST: db_service
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
