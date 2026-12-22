@@ -448,6 +448,16 @@ const handleIncomingMessage = async ({ phone: rawPhone, body, isOwner, client })
       await client.sendMessage(jidFor(phone), "Tu registro aún no está aprobado. No puedes activar disponibilidad.");
     } else {
       const available = lower === "disponible" ? 1 : 0;
+      if (available) {
+        const [activeRides] = await db.execute(
+          "SELECT r_id FROM user_ride WHERE assigned_driver_id = ? AND ride_status = 2 LIMIT 1",
+          [driver.driver_id]
+        );
+        if (activeRides.length) {
+          await client.sendMessage(jidFor(phone), `Tienes el servicio #${activeRides[0].r_id} activo. Para liberar tu disponibilidad, responde *FINALIZADO ${activeRides[0].r_id}* al terminarlo.`);
+          return true;
+        }
+      }
       await db.execute("UPDATE drivers SET is_available = ? WHERE whatsapp_no = ?", [available, phone]);
       await client.sendMessage(jidFor(phone), available
         ? "Estado actualizado: *disponible*. Recibirás solicitudes de tu modalidad."
