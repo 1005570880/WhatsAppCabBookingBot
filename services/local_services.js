@@ -34,14 +34,14 @@ async function registerProvider({ whatsappNumber, displayName, categoryId, descr
 }
 async function setProviderAvailability({ whatsappNumber, availability }) {
   if (!["offline","available","busy"].includes(availability)) throw new Error("Invalid availability.");
-  const [result] = await db().execute("UPDATE providers SET availability=? WHERE whatsapp_number=? AND status IN ('pending','active')",
+  const [result] = await db().execute("UPDATE providers SET availability=? WHERE whatsapp_number=? AND status='active'",
     [availability,phone(whatsappNumber)]);
   return result.affectedRows === 1;
 }
 async function updateProviderLocation({ whatsappNumber, latitude, longitude }) {
   const latValue = Number(latitude), lngValue = Number(longitude);
   if (!Number.isFinite(latValue) || latValue < -90 || latValue > 90 || !Number.isFinite(lngValue) || lngValue < -180 || lngValue > 180) throw new Error("Invalid coordinates.");
-  const [result] = await db().execute("UPDATE providers SET latitude=?,longitude=?,location_updated_at=NOW() WHERE whatsapp_number=? AND status='active'",
+  const [result] = await db().execute("UPDATE providers SET latitude=?,longitude=?,location_updated_at=NOW() WHERE whatsapp_number=? AND status IN ('pending','active')",
     [latValue,lngValue,phone(whatsappNumber)]);
   return result.affectedRows === 1;
 }
