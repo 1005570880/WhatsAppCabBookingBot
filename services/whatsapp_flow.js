@@ -86,11 +86,9 @@ async function handleMessage(msg, client) {
     const provider = await localServices.getProviderByWhatsapp(number);
     if (!provider || provider.status !== "active") {
       await send(client, number, "La actualización de ubicación está disponible para prestadores verificados.");
-    } else if (!msg.location) {
-      await send(client, number, "Comparte tu ubicación GPS usando clip 📎 → Ubicación → Enviar ubicación.");
     } else {
-      const updated = await localServices.updateProviderLocation({whatsappNumber:number,latitude:msg.location.latitude,longitude:msg.location.longitude});
-      await send(client, number, updated ? "Ubicación actualizada." : "No pudimos actualizar tu ubicación.");
+      sessions.set(number, {role:"provider",step:"provider_update_location"});
+      await send(client, number, "Ahora comparte tu ubicación GPS usando clip 📎 → Ubicación → Enviar ubicación.");
     }
     return true;
   }
@@ -135,6 +133,16 @@ async function handleMessage(msg, client) {
   }
 
   if (session.role === "provider") {
+    if (session.step === "provider_update_location") {
+      if (!msg.location || !Number.isFinite(Number(msg.location.latitude)) || !Number.isFinite(Number(msg.location.longitude))) {
+        await send(client, number, "No recibí una ubicación GPS válida. Vuelve a escribir UBICACION para intentarlo.");
+        return true;
+      }
+      const updated = await localServices.updateProviderLocation({whatsappNumber:number,latitude:msg.location.latitude,longitude:msg.location.longitude});
+      sessions.delete(number);
+      await send(client, number, updated ? "Ubicación actualizada." : "No pudimos actualizar tu ubicación. Verifica que tu cuenta esté activa.");
+      return true;
+    }
     if (session.step === "provider_name") {
       if (body.length < 3 || body.length > 120) { await send(client, number, "Escribe un nombre válido (3 a 120 caracteres)."); return true; }
       session.displayName = body; session.step = "provider_category";
