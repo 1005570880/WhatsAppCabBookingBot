@@ -222,7 +222,7 @@ connect_database()
 
 const client = new Client({
   puppeteer: {
-    headless: false,
+    headless: process.env.PUPPETEER_HEADLESS !== "false",
     args: ["--no-sandbox", "--disable-setuid-sandbox"],
   },
   authStrategy: new LocalAuth(),
