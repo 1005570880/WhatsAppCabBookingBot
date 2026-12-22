@@ -94,6 +94,7 @@ CREATE TABLE `user_ride` (
   `r_id` int NOT NULL,
   `user_whatsapp_no` varchar(20) COLLATE utf8mb4_general_ci NOT NULL,
   `local_or_outstation` int DEFAULT NULL,
+  `vehicle_type` varchar(10) DEFAULT 'moto',
   `day_or_night` int DEFAULT NULL,
   `oneway_or_return` int DEFAULT NULL,
   `pickup_location` varchar(200) COLLATE utf8mb4_general_ci DEFAULT NULL,
