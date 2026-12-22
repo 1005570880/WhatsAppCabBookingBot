@@ -193,15 +193,24 @@ const migrateDatabase = async (pool) => {
 // // Call the function to connect and migrate
 // connect_database();
 
-connect_database().then(async (con) => {
-  await user_db.set_user_db_connection(con);
-  await user_ride_db.set_user_ride_db_connection(con);
-  await owner_db.set_owner_db_connection(con);
-  await rate_card_db.set_rate_card_db_connection(con);
+connect_database()
+  .then(async (con) => {
+    if (!con) {
+      throw new Error("Database connection was not established.");
+    }
 
-  // Run the CLI application
-  main();
-});
+    await user_db.set_user_db_connection(con);
+    await user_ride_db.set_user_ride_db_connection(con);
+    await owner_db.set_owner_db_connection(con);
+    await rate_card_db.set_rate_card_db_connection(con);
+
+    console.log("Conecta Sincelejo is starting WhatsApp client...");
+    await client.initialize();
+  })
+  .catch((error) => {
+    console.error("Application startup failed:", error);
+    process.exitCode = 1;
+  });
 
 const client = new Client({
   puppeteer: {
@@ -1018,4 +1027,3 @@ client.on("message", async (msg) => {
   }
 });
 
-client.initialize();
