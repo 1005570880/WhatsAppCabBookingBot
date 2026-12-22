@@ -154,6 +154,7 @@ const dispatchNext = async (rideId, client) => {
     [rideId, driver.driver_id]
   );
   await db.execute("UPDATE user_ride SET dispatch_status = 'offered' WHERE r_id = ?", [rideId]);
+  await db.execute("UPDATE drivers SET is_available = 0 WHERE driver_id = ?", [driver.driver_id]);
 
   const offerText = [
     "*Nueva solicitud de servicio — Conecta Sincelejo*",
@@ -215,6 +216,7 @@ const respondToOffer = async (phone, offerId, accept, client) => {
       customerPhone = rides[0].user_whatsapp_no;
     } else {
       await conn.execute("UPDATE ride_offers SET offer_status = 'rejected', responded_at = NOW() WHERE offer_id = ?", [offerId]);
+      await conn.execute("UPDATE drivers SET is_available = 1 WHERE driver_id = ?", [offer.driver_id]);
     }
     await conn.commit();
     if (accept) {
@@ -273,6 +275,13 @@ const handleIncomingMessage = async ({ phone: rawPhone, body, isOwner, client })
       await client.sendMessage(jidFor(phone), available
         ? "Estado actualizado: *disponible*. Recibirás solicitudes de tu modalidad."
         : "Estado actualizado: *ocupado*. No recibirás nuevas solicitudes.");
+      if (available) {
+        const [waiting] = await db.execute(
+          "SELECT r_id FROM user_ride WHERE ride_status = 2 AND dispatch_status = 'unmatched' AND vehicle_type = ? AND assigned_driver_id IS NULL ORDER BY registered_datetime ASC LIMIT 1",
+          [driver.vehicle_type]
+        );
+        if (waiting.length) await dispatchNext(waiting[0].r_id, client);
+      }
     }
     return true;
   }
