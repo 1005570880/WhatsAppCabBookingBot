@@ -331,6 +331,16 @@ const handleIncomingMessage = async ({ phone: rawPhone, body, isOwner, client })
   const lower = text.toLowerCase();
 
   if (isOwner) {
+    if (lower === "conductores pendientes") {
+      const [pending] = await db.execute(
+        "SELECT full_name, whatsapp_no, vehicle_type, vehicle_plate FROM drivers WHERE approval_status = 'pending' ORDER BY created_at ASC"
+      );
+      const report = pending.length
+        ? pending.map((item) => `- ${item.full_name} | ${item.whatsapp_no} | ${item.vehicle_type} | ${item.vehicle_plate}`).join("\\n")
+        : "No hay solicitudes pendientes.";
+      await client.sendMessage(jidFor(phone), report);
+      return true;
+    }
     const approval = lower.match(/^(aprobar|rechazar)\s+conductor\s+([+\d\s-]+)$/i);
     if (approval) {
       const target = normalizePhone(approval[2]);
