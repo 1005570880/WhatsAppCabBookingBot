@@ -16,6 +16,7 @@ const cron = require("node-cron");
 const { format } = require("mysql2/promise");
 const admin_state = require("./admin_state/admin_state");
 const localServices = require("./services/local_services");
+const dispatch = require("./services/dispatch");
 const fs = require("fs");
 const readline = require("readline");
 const path = require("path");
@@ -205,6 +206,7 @@ connect_database()
     await owner_db.set_owner_db_connection(con);
     await rate_card_db.set_rate_card_db_connection(con);
     localServices.configure(con);
+    dispatch.configure(con);
 
     console.log("Conecta Sincelejo is starting WhatsApp client...");
     await client.initialize();
