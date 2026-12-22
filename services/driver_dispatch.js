@@ -194,9 +194,6 @@ const dispatchNext = async (rideId, client) => {
       driverPhone = driver.whatsapp_no;
       const pickup = await ed.decode_ed(ride.pickup_location || "");
       const destination = await ed.decode_ed(ride.drop_location || "");
-      const rideDate = ride.ride_date instanceof Date
-        ? ride.ride_date.toISOString().slice(0, 10)
-        : String(ride.ride_date || "").slice(0, 10);
       offerText = [
         "*Nueva solicitud de servicio — Conecta Sincelejo*",
         `Oferta #${result.insertId}`,
@@ -204,8 +201,6 @@ const dispatchNext = async (rideId, client) => {
         `Recogida: ${pickup}`,
         `Destino: ${destination}`,
         `Contacto pasajero: ${ride.user_whatsapp_no}`,
-        `Fecha: ${rideDate || "Por confirmar"}`,
-        `Hora: ${ride.ride_time || "Por confirmar"}`,
         "",
         `Responde *ACEPTAR ${result.insertId}* o *RECHAZAR ${result.insertId}*.`,
         "La oferta se asigna al primer conductor que la acepte."
