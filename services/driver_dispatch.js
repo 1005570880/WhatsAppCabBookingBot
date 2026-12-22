@@ -357,6 +357,7 @@ const completeAssignedRide = async (phone, rideId, client) => {
       "UPDATE drivers SET is_available = 1 WHERE driver_id = ?",
       [drivers[0].driver_id]
     );
+    await conn.execute("UPDATE users SET user_state = 1 WHERE user_whatsapp_no = ?", [customerPhone]);
     await conn.commit();
     await client.sendMessage(jidFor(phone), `Servicio #${rideId} marcado como finalizado. Tu disponibilidad quedó activada.`);
     await client.sendMessage(jidFor(customerPhone), "El conductor reportó que el servicio finalizó. Gracias por usar Conecta Sincelejo.");
