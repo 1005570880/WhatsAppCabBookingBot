@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node --watch --env-file=.env index.js",
     "test": "npm run check",
-    "check": "node --check index.js && node --check ORM/user/user_orm.js && node --check ORM/user/user_ride_orm.js && node --check services/driver_dispatch.js"
+    "check": "node --check index.js && node --check ORM/user/user_orm.js && node --check ORM/user/user_ride_orm.js && node --check services/driver_dispatch.js && node --check services/qr_dashboard.js"
   },
   "keywords": [],
   "author": "",
