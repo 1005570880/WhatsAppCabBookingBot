@@ -192,7 +192,7 @@ const dispatchNext = async (rideId, client) => {
         "",
         `Responde *ACEPTAR ${result.insertId}* o *RECHAZAR ${result.insertId}*.`,
         "La oferta se asigna al primer conductor que la acepte."
-      ].join("\\n");
+      ].join("\n");
       await conn.commit();
     }
   } catch (error) {
@@ -230,7 +230,7 @@ const respondToOffer = async (phone, offerId, accept, client) => {
   try {
     await conn.beginTransaction();
     const [offers] = await conn.execute(
-      `SELECT o.*, d.whatsapp_no, d.full_name, d.vehicle_type, d.vehicle_plate
+      `SELECT o.*, d.whatsapp_no, d.full_name, d.vehicle_type, d.vehicle_plate, d.approval_status
        FROM ride_offers o JOIN drivers d ON d.driver_id = o.driver_id
        WHERE o.offer_id = ? AND d.whatsapp_no = ? FOR UPDATE`,
       [offerId, phone]
@@ -414,7 +414,7 @@ const handleIncomingMessage = async ({ phone: rawPhone, body, isOwner, client })
         "SELECT full_name, whatsapp_no, vehicle_type, vehicle_plate FROM drivers WHERE approval_status = 'pending' ORDER BY created_at ASC"
       );
       const report = pending.length
-        ? pending.map((item) => `- ${item.full_name} | ${item.whatsapp_no} | ${item.vehicle_type} | ${item.vehicle_plate}`).join("\\n")
+        ? pending.map((item) => `- ${item.full_name} | ${item.whatsapp_no} | ${item.vehicle_type} | ${item.vehicle_plate}`).join("\n")
         : "No hay solicitudes pendientes.";
       await client.sendMessage(jidFor(phone), report);
       return true;
