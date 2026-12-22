@@ -6,7 +6,7 @@ const dispatch = require("./dispatch");
 const sessions = new Map();
 
 function normalizeNumber(value) {
-  return "+" + String(value || "").replace(/\\D/g, "");
+  return "+" + String(value || "").replace(/\D/g, "");
 }
 
 function chatId(number) {
@@ -18,7 +18,7 @@ async function send(client, number, text) {
 }
 
 function menu() {
-  return "¡Hola! 👋 Soy Conecta Sincelejo.\\n\\n¿Qué servicio necesitas?\\nResponde *1* Domicilios y entregas\\n*2* Mandados y diligencias\\n*3* Electricidad\\n*4* Plomería\\n*5* Reparaciones y mantenimiento\\n\\nEscribe *cancelar* para salir.";
+  return "¡Hola! 👋 Soy Conecta Sincelejo.\n\n¿Qué servicio necesitas?\nResponde *1* Domicilios y entregas\n*2* Mandados y diligencias\n*3* Electricidad\n*4* Plomería\n*5* Reparaciones y mantenimiento\n\nEscribe *cancelar* para salir.";
 }
 
 async function startRequest(msg, client, number) {
@@ -46,7 +46,7 @@ async function handleMessage(msg, client) {
   const body = String(msg.body || "").trim();
   const lower = body.toLowerCase();
 
-  const offerMatch = lower.match(/^(aceptar|rechazar)\\s+(\\d+)$/);
+  const offerMatch = lower.match(/^(aceptar|rechazar)\s+(\d+)$/);
   if (offerMatch) {
     try {
       const result = await dispatch.respondToOffer({
@@ -137,9 +137,9 @@ async function handleMessage(msg, client) {
         const offer = await dispatch.dispatchNextProvider({requestId});
         if (offer.offered) {
           await send(client, offer.provider.whatsappNumber,
-            "📩 Nueva solicitud #" + requestId + "\\nServicio: " + session.categoryName +
-            "\\nDetalle: " + session.description + "\\nDistancia aproximada: " +
-            offer.provider.distanceKm.toFixed(1) + " km\\nResponde *ACEPTAR " + offer.offerId +
+            "📩 Nueva solicitud #" + requestId + "\nServicio: " + session.categoryName +
+            "\nDetalle: " + session.description + "\nDistancia aproximada: " +
+            offer.provider.distanceKm.toFixed(1) + " km\nResponde *ACEPTAR " + offer.offerId +
             "* o *RECHAZAR " + offer.offerId + "*. Tienes 3 minutos.");
         } else {
           await send(client, number, "No hay prestadores disponibles en este momento. Conservamos el registro para gestión posterior.");
