@@ -23,6 +23,9 @@ jobs:
           node-version: "22"
           cache: npm
 
+      - name: Synchronize npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit
+
       - name: Install dependencies without running browser installers
         run: npm ci --ignore-scripts
 
